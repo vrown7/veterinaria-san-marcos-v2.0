@@ -1,7 +1,8 @@
 // Página: confirmación de la solicitud (checkout). Pide los datos del dueño, la mascota
-// y la fecha/hora. Al confirmar: descuenta cupos, crea la cita y muestra el resultado.
-import { useRef } from 'react'
-import { Alert, Card, Col, Container, Row } from 'react-bootstrap'
+// y la fecha/hora. Al confirmar envía la cita a la API (POST /citas) y muestra el resultado.
+// Exige sesión: la cita queda a nombre del usuario que inició sesión.
+import { useRef, useState } from 'react'
+import { Card, Col, Container, Row } from 'react-bootstrap'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import PlantillaPublica from '../components/templates/PlantillaPublica'
 import DetalleSolicitud from '../components/organisms/DetalleSolicitud'
@@ -10,12 +11,12 @@ import { useAuth } from '../context/AuthContext'
 import { useCitas } from '../context/CitasContext'
 import { useServicios } from '../context/ServiciosContext'
 import { useSolicitud } from '../context/SolicitudContext'
-import { descontarCupos } from '../services/servicioService'
 
 function ConfirmarSolicitud() {
-  const { items, total, limpiar } = useSolicitud()
+  const { items, limpiar } = useSolicitud()
   const { usuario } = useAuth()
   const { crear } = useCitas()
+  const [enviando, setEnviando] = useState(false)
   const { recargar } = useServicios()
   const navegar = useNavigate()
   // Marca que la solicitud ya se envió: al vaciarla no hay que redirigir a "Mi solicitud",
@@ -26,17 +27,25 @@ function ConfirmarSolicitud() {
     return <Navigate to="/solicitud" replace />
   }
 
-  function confirmar(datos) {
+  async function confirmar(datos) {
+    setEnviando(true)
     try {
-      descontarCupos(items) // lanza un error si algún servicio se quedó sin cupos
-      const cita = crear({ ...datos, items, total })
+      // Solo se envía qué servicio y cuántos: el backend calcula precios, total y descuenta cupos.
+      const pedidos = items.map((item) => ({
+        servicioId: item.servicioId,
+        cantidad: item.cantidad,
+        fueraDeHorario: item.clave.endsWith('-fh'),
+      }))
+      const cita = await crear({ ...datos, items: pedidos })
       enviada.current = true
-      recargar()
+      await recargar() // los cupos del catálogo cambiaron
       limpiar()
       navegar('/solicitud/resultado', { state: { exito: true, cita } })
     } catch (error) {
       // La solicitud no se borra: el dueño puede corregirla y volver a intentarlo.
-      navegar('/solicitud/resultado', { state: { exito: false, mensaje: error.message } })
+      // Por ejemplo: 409 si un servicio se quedó sin cupos, o 400 si un dato no es válido.
+      const detalles = Object.values(error.detalles ?? {})
+      navegar('/solicitud/resultado', { state: { exito: false, mensaje: detalles.length ? detalles.join(' ') : error.message } })
     }
   }
 
@@ -47,17 +56,11 @@ function ConfirmarSolicitud() {
         <p className="seccion__intro">
           Completa los datos. La recepcionista revisará tu solicitud y la confirmará o te propondrá otro horario.
         </p>
-        {!usuario && (
-          <Alert variant="light" className="border">
-            ¿Tienes cuenta? <Link to="/login" state={{ desde: '/solicitud/confirmar' }}>Inicia sesión</Link> y
-            completamos tus datos automáticamente.
-          </Alert>
-        )}
         <Row className="g-4">
           <Col xs={12} lg={7}>
             <Card className="tarjeta-formulario">
               <Card.Body className="p-4">
-                <FormularioSolicitudCita usuario={usuario} onConfirmar={confirmar} />
+                <FormularioSolicitudCita usuario={usuario} onConfirmar={confirmar} deshabilitado={enviando} />
               </Card.Body>
             </Card>
           </Col>

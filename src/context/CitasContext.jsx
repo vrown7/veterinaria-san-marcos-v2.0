@@ -1,37 +1,70 @@
 // CitasContext: las solicitudes de cita, compartidas entre "Mis citas" (dueño)
 // y el panel de administración (recepcionista y administrador).
-import { createContext, useContext, useState } from 'react'
+// Se piden a la API cuando hay sesión: el backend entrega solo las que ese usuario puede ver.
+import { createContext, useContext, useEffect, useState } from 'react'
 import * as citaService from '../services/citaService'
+import { useAuth } from './AuthContext'
 
 const CitasContext = createContext(null)
 
 export function CitasProvider(props) {
-  const [citas, setCitas] = useState(() => citaService.listarCitas())
-  const recargar = () => setCitas(citaService.listarCitas())
+  const { usuario } = useAuth()
+  const [citas, setCitas] = useState([])
+  // id del usuario para el que ya se cargaron las citas (así se sabe si falta cargar).
+  const [cargadasPara, setCargadasPara] = useState(null)
+  const [error, setError] = useState('')
 
-  function crear(datos) {
-    const nueva = citaService.crearCita(datos)
-    recargar()
+  useEffect(() => {
+    if (!usuario) return
+    citaService
+      .listarCitas()
+      .then((lista) => {
+        setCitas(lista)
+        setError('')
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setCargadasPara(usuario.id))
+  }, [usuario])
+
+  // Sin sesión no se muestra ninguna cita.
+  const visibles = usuario ? citas : []
+  const cargando = Boolean(usuario) && cargadasPara !== usuario.id
+
+  async function recargar() {
+    setCitas(await citaService.listarCitas())
+  }
+
+  // Cada función lanza el error de la API (400, 403, 409...) para que la pantalla lo muestre.
+  async function crear(datos) {
+    const nueva = await citaService.crearCita(datos)
+    await recargar()
     return nueva
   }
 
-  function cambiarEstado(id, estado) {
-    citaService.actualizarCita(id, { estado, propuesta: null })
-    recargar()
+  async function cambiarEstado(id, estado) {
+    await citaService.cambiarEstado(id, estado)
+    await recargar()
   }
 
-  function proponerHorario(id, fecha, hora) {
-    citaService.proponerHorario(id, fecha, hora)
-    recargar()
+  async function proponerHorario(id, fecha, hora) {
+    await citaService.proponerHorario(id, fecha, hora)
+    await recargar()
   }
 
-  function aceptarPropuesta(id) {
-    citaService.aceptarPropuesta(id)
-    recargar()
+  async function aceptarPropuesta(id) {
+    await citaService.aceptarPropuesta(id)
+    await recargar()
+  }
+
+  async function eliminar(id) {
+    await citaService.eliminarCita(id)
+    await recargar()
   }
 
   return (
-    <CitasContext.Provider value={{ citas, crear, cambiarEstado, proponerHorario, aceptarPropuesta, recargar }}>
+    <CitasContext.Provider
+      value={{ citas: visibles, cargando, error, crear, cambiarEstado, proponerHorario, aceptarPropuesta, eliminar, recargar }}
+    >
       {props.children}
     </CitasContext.Provider>
   )

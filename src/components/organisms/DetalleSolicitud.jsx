@@ -21,7 +21,7 @@ function DetalleSolicitud(props) {
       <tbody>
         {items.map((item) => (
           <FilaSolicitud
-            key={item.clave}
+            key={item.clave ?? `${item.servicioId}-${item.nombre}`}
             item={item}
             onCambiarCantidad={editable ? props.onCambiarCantidad : undefined}
             onQuitar={props.onQuitar}

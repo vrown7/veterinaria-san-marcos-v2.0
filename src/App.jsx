@@ -63,7 +63,7 @@ function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/registro" element={<Registro />} />
                 <Route path="/solicitud" element={<MiSolicitud />} />
-                <Route path="/solicitud/confirmar" element={<ConfirmarSolicitud />} />
+                <Route path="/solicitud/confirmar" element={protegida(<ConfirmarSolicitud />)} />
                 <Route path="/solicitud/resultado" element={<ResultadoSolicitud />} />
                 <Route path="/mis-citas" element={protegida(<MisCitas />)} />
                 <Route path="/salir" element={<Salir />} />
