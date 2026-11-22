@@ -1,54 +1,52 @@
-import {
-  aceptarPropuesta,
-  crearCita,
-  listarCitas,
-  listarCitasPorCorreo,
-  obtenerCita,
-  proponerHorario,
-} from './citaService'
-import citasIniciales from '../data/citas.json'
+// Pruebas del servicio de citas con un mock de fetch (guía 15).
+import { aceptarPropuesta, cambiarEstado, crearCita } from './citaService'
 
-const datos = {
-  nombre: 'Luis',
-  apellidos: 'Mora',
-  correo: 'luis@gmail.com',
-  telefono: '987654321',
-  mascota: 'Rocky',
-  especie: 'Perro',
-  fecha: '2026-10-28',
-  hora: '11:00',
-  items: [{ clave: '1', servicioId: 1, codigo: 'SV001', nombre: 'Consulta general', precioUnitario: 15000, cantidad: 1 }],
-  total: 15000,
+function respuesta(estado, cuerpo) {
+  return { ok: estado >= 200 && estado < 300, status: estado, json: async () => cuerpo }
 }
 
 describe('services/citaService', () => {
-  beforeEach(() => localStorage.clear())
+  afterEach(() => vi.restoreAllMocks())
 
-  test('crear asigna id, número de solicitud y estado Pendiente', () => {
-    const cita = crearCita(datos)
-    expect(cita.id).toBe(citasIniciales.length + 1)
-    expect(cita.numero).toBe(`SOL-0000${citasIniciales.length + 1}`)
-    expect(cita.estado).toBe('Pendiente')
-    expect(listarCitas()).toHaveLength(citasIniciales.length + 1)
+  test('crearCita envía la solicitud por POST y devuelve la cita creada', async () => {
+    const cita = { id: 1, numero: 'SOL-00001', estado: 'Pendiente' }
+    const espia = vi.spyOn(globalThis, 'fetch').mockResolvedValue(respuesta(201, cita))
+
+    const creada = await crearCita({ mascota: 'Toby', items: [{ servicioId: 4, cantidad: 1 }] })
+
+    expect(creada).toEqual(cita)
+    const [url, opciones] = espia.mock.calls[0]
+    expect(url).toMatch(/\/api\/v1\/citas$/)
+    expect(opciones.method).toBe('POST')
   })
 
-  test('el historial de un usuario se busca por correo, sin importar mayúsculas', () => {
-    crearCita(datos)
-    expect(listarCitasPorCorreo('LUIS@gmail.com')).toHaveLength(1)
-    expect(listarCitasPorCorreo('ana@gmail.com')).toHaveLength(2)
+  test('confirmar en un horario ocupado devuelve el error 409 de la regla de negocio', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      respuesta(409, { error: 'Ese horario ya tiene una cita confirmada. Propón otro horario.' }),
+    )
+
+    await expect(cambiarEstado(2, 'Confirmada')).rejects.toMatchObject({
+      estado: 409,
+      message: 'Ese horario ya tiene una cita confirmada. Propón otro horario.',
+    })
   })
 
-  test('proponer horario deja la cita Reprogramada y al aceptar se confirma con la nueva fecha', () => {
-    const { id } = crearCita(datos)
-    proponerHorario(id, '2026-10-29', '15:00')
-    expect(obtenerCita(id).estado).toBe('Reprogramada')
+  test('cambiarEstado usa PATCH con el estado nuevo', async () => {
+    const espia = vi.spyOn(globalThis, 'fetch').mockResolvedValue(respuesta(200, { id: 2, estado: 'Cancelada' }))
 
-    const aceptada = aceptarPropuesta(id)
-    expect(aceptada).toMatchObject({ estado: 'Confirmada', fecha: '2026-10-29', hora: '15:00', propuesta: null })
+    await cambiarEstado(2, 'Cancelada')
+
+    const [url, opciones] = espia.mock.calls[0]
+    expect(url).toMatch(/\/citas\/2\/estado$/)
+    expect(opciones.method).toBe('PATCH')
+    expect(JSON.parse(opciones.body)).toEqual({ estado: 'Cancelada' })
   })
 
-  test('aceptar una propuesta que no existe lanza un error', () => {
-    const { id } = crearCita(datos)
-    expect(() => aceptarPropuesta(id)).toThrow('no tiene un horario propuesto')
+  test('aceptarPropuesta llama a la ruta de aceptar del dueño', async () => {
+    const espia = vi.spyOn(globalThis, 'fetch').mockResolvedValue(respuesta(200, { id: 2, estado: 'Confirmada' }))
+
+    await aceptarPropuesta(2)
+
+    expect(espia.mock.calls[0][0]).toMatch(/\/citas\/2\/aceptar-propuesta$/)
   })
 })

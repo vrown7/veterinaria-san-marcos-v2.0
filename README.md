@@ -48,7 +48,7 @@ Las cuentas de usuario viven en la base de datos del backend. El administrador i
 | Ruta | Acceso |
 |---|---|
 | `/`, `/servicios`, `/categorias`, `/ofertas`, `/nosotros`, `/blog`, `/contacto`, `/login`, `/registro`, `/solicitud` | Pública |
-| `/mis-citas` | Con sesión |
+| `/mis-citas`, `/solicitud/confirmar` | Con sesión |
 | `/admin`, `/admin/citas`, `/admin/servicios`, `/admin/criticos`, `/admin/perfil` | Administrador y Recepcionista |
 | `/admin/usuarios`, `/admin/categorias`, `/admin/reportes`, crear y editar servicios | Solo Administrador |
 
@@ -64,15 +64,19 @@ React + Vite · React Bootstrap · React Router · Vitest + Testing Library
 
 - **Parte pública:** inicio, catálogo con buscador y filtro, categorías, detalle, ofertas, nosotros, blog,
   contacto, registro e inicio de sesión.
-- **Solicitud de cita:** el dueño elige servicios ("Mi solicitud", guardada en localStorage), completa los
-  datos de la mascota, la fecha y la hora, y recibe un número de solicitud. Si no quedan cupos, ve un
-  aviso y puede volver a intentarlo.
-- **Mis citas:** el dueño ve el estado de sus citas y acepta los cambios de horario.
+- **Solicitud de cita:** el dueño elige servicios ("Mi solicitud", que se arma en el navegador), inicia sesión,
+  completa los datos de la mascota, la fecha y la hora, y la cita se guarda en el backend (`POST /citas`) con un
+  número de solicitud. El backend calcula el total y descuenta cupos; si no quedan, muestra el aviso.
+- **Mis citas:** el dueño ve solo sus citas, las cancela y acepta los cambios de horario.
 - **Panel de administración:**
-  - Dashboard, solicitudes y su ficha (confirmar, proponer otro horario, cancelar).
-  - CRUD de servicios, servicios críticos y categorías.
-  - Usuarios con su historial, reportes y perfil.
+  - Dashboard, solicitudes y su ficha: confirmar, proponer otro horario, cancelar y (Administrador) eliminar.
+    Si se intenta confirmar en un horario ya ocupado, se muestra el error 409 del backend.
+  - CRUD de servicios conectado a la API (crear, editar y eliminar solo el Administrador) y servicios críticos.
+  - CRUD de usuarios conectado a la API.
+  - Categorías, reportes, historial y perfil siguen en el navegador (fuera del alcance de la EP3).
   - La recepcionista solo ve lo que le corresponde.
+- **Carga, éxito y error:** las pantallas que llaman a la API muestran un indicador de carga, un mensaje de
+  éxito y el error que responde el backend.
 
 ---
 
@@ -87,7 +91,7 @@ src/
 │   └── templates/      PlantillaPublica y PlantillaAdmin
 ├── pages/              Una página por ruta (pages/admin para el panel)
 ├── data/               Datos de partida (servicios, categorías, usuarios, citas, regiones, blog)
-├── services/           api.js (fetch a la API), usuarios (API) y servicios, categorías, citas y solicitud (localStorage)
+├── services/           api.js (fetch a la API); usuarios, servicios y citas (API); categorías y solicitud en curso (localStorage)
 ├── context/            Estado compartido: servicios, sesión, solicitud y citas
 ├── hooks/              Lógica común de los formularios
 ├── routes/             RutaProtegida (sesión y rol)
