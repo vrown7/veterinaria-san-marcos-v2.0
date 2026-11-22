@@ -16,11 +16,15 @@ function AdminCategorias() {
     .filter((c) => c.id !== editando?.id)
     .map((c) => c.nombre.toLowerCase())
 
-  function guardar(datos) {
-    if (editando === 'nueva') crearCategoria(datos)
-    else actualizarCategoria(editando.id, datos)
-    setAviso({ tipo: 'success', texto: `Categoría "${datos.nombre}" guardada.` })
-    setEditando(null)
+  async function guardar(datos) {
+    try {
+      if (editando === 'nueva') crearCategoria(datos)
+      else await actualizarCategoria(editando.id, datos)
+      setAviso({ tipo: 'success', texto: `Categoría "${datos.nombre}" guardada.` })
+      setEditando(null)
+    } catch (error) {
+      setAviso({ tipo: 'danger', texto: error.message })
+    }
   }
 
   function eliminar(categoria) {

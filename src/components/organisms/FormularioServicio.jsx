@@ -120,7 +120,7 @@ function FormularioServicio(props) {
           <CampoSelector id="servicio-imagen" etiqueta="Imagen" textoInicial="Selecciona una imagen" opciones={IMAGENES} {...campo('imagen')} />
         </Col>
       </Row>
-      <Boton tipo="submit" texto={textoBoton} />
+      <Boton tipo="submit" texto={props.guardando ? 'Guardando...' : textoBoton} disabled={props.guardando} />
     </Form>
   )
 }

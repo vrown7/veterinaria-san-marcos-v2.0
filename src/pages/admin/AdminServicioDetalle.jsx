@@ -3,15 +3,24 @@ import { Card, Col, Row } from 'react-bootstrap'
 import { Link, useParams } from 'react-router-dom'
 import PlantillaAdmin from '../../components/templates/PlantillaAdmin'
 import Precio from '../../components/atoms/Precio'
+import Cargando from '../../components/atoms/Cargando'
 import { useServicios } from '../../context/ServiciosContext'
 import { useAuth } from '../../context/AuthContext'
 import { precioFinal } from '../../utils/precios'
 
 function AdminServicioDetalle() {
   const { id } = useParams()
-  const { servicios } = useServicios()
+  const { servicios, cargando } = useServicios()
   const { usuario } = useAuth()
   const servicio = servicios.find((s) => s.id === Number(id))
+
+  if (cargando) {
+    return (
+      <PlantillaAdmin titulo="Detalle del servicio">
+        <Cargando texto="Cargando servicio..." />
+      </PlantillaAdmin>
+    )
+  }
 
   if (!servicio) {
     return (

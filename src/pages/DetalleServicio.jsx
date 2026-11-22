@@ -7,6 +7,7 @@ import EtiquetaEspecie from '../components/atoms/EtiquetaEspecie'
 import Precio from '../components/atoms/Precio'
 import Boton from '../components/atoms/Boton'
 import EtiquetaOferta from '../components/atoms/EtiquetaOferta'
+import Cargando from '../components/atoms/Cargando'
 import { useServicios } from '../context/ServiciosContext'
 import { useSolicitud } from '../context/SolicitudContext'
 import {
@@ -19,11 +20,19 @@ import {
 
 function DetalleServicio() {
   const { id } = useParams()
-  const { servicios } = useServicios()
+  const { servicios, cargando } = useServicios()
   const { agregar } = useSolicitud()
   const navegar = useNavigate()
   const [fueraDeHorario, setFueraDeHorario] = useState(false)
   const servicio = servicios.find((s) => s.id === Number(id))
+
+  if (cargando) {
+    return (
+      <PlantillaPublica>
+        <Cargando texto="Cargando servicio..." />
+      </PlantillaPublica>
+    )
+  }
 
   if (!servicio) {
     return (

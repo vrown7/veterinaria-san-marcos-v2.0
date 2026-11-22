@@ -1,15 +1,16 @@
 // Página: catálogo de servicios con buscador y filtro por categoría (?categoria=...).
 import { useState } from 'react'
-import { Col, Container, Form, Row } from 'react-bootstrap'
+import { Alert, Col, Container, Form, Row } from 'react-bootstrap'
 import { useSearchParams } from 'react-router-dom'
 import PlantillaPublica from '../components/templates/PlantillaPublica'
 import BuscadorServicios from '../components/molecules/BuscadorServicios'
 import ListaServicios from '../components/organisms/ListaServicios'
+import Cargando from '../components/atoms/Cargando'
 import { useServicios } from '../context/ServiciosContext'
 import { filtrarServicios } from '../utils/filtros'
 
 function Servicios() {
-  const { servicios } = useServicios()
+  const { servicios, cargando, error } = useServicios()
   const [busqueda, setBusqueda] = useState('')
   const [parametros, setParametros] = useSearchParams()
   const categoria = parametros.get('categoria') ?? ''
@@ -44,10 +45,21 @@ function Servicios() {
           </Col>
         </Row>
 
-        <p className="text-muted small" aria-live="polite">
-          {visibles.length} {visibles.length === 1 ? 'servicio encontrado' : 'servicios encontrados'}
-        </p>
-        <ListaServicios servicios={visibles} />
+        {error && (
+          <Alert variant="danger" role="alert">
+            No se pudo cargar el catálogo: {error}
+          </Alert>
+        )}
+        {cargando ? (
+          <Cargando texto="Cargando catálogo..." />
+        ) : (
+          <>
+            <p className="text-muted small" aria-live="polite">
+              {visibles.length} {visibles.length === 1 ? 'servicio encontrado' : 'servicios encontrados'}
+            </p>
+            <ListaServicios servicios={visibles} />
+          </>
+        )}
       </Container>
     </PlantillaPublica>
   )

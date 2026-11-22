@@ -5,23 +5,30 @@ import { Link } from 'react-router-dom'
 import PlantillaAdmin from '../../components/templates/PlantillaAdmin'
 import Boton from '../../components/atoms/Boton'
 import Precio from '../../components/atoms/Precio'
+import Cargando from '../../components/atoms/Cargando'
 import { useServicios } from '../../context/ServiciosContext'
 import { useAuth } from '../../context/AuthContext'
 
 function AdminServicios(props) {
   const soloCriticos = props.soloCriticos || false
-  const { servicios, eliminar } = useServicios()
+  const { servicios, cargando, eliminar } = useServicios()
   const { usuario } = useAuth()
   const esAdmin = usuario.rol === 'Administrador'
   const [porEliminar, setPorEliminar] = useState(null)
-  const [mensaje, setMensaje] = useState('')
+  const [mensaje, setMensaje] = useState({ tipo: '', texto: '' })
 
   const visibles = soloCriticos ? servicios.filter((s) => s.stock <= s.stockCritico) : servicios
 
-  function confirmarEliminacion() {
-    eliminar(porEliminar.id)
-    setMensaje(`Se eliminó "${porEliminar.nombre}".`)
+  async function confirmarEliminacion() {
+    const servicio = porEliminar
     setPorEliminar(null)
+    try {
+      await eliminar(servicio.id)
+      setMensaje({ tipo: 'success', texto: `Se eliminó "${servicio.nombre}".` })
+    } catch (error) {
+      // Por ejemplo, 409: el servicio ya está en citas.
+      setMensaje({ tipo: 'danger', texto: error.message })
+    }
   }
 
   return (
@@ -39,14 +46,16 @@ function AdminServicios(props) {
       {soloCriticos && (
         <p className="seccion__intro">Servicios con los cupos semanales en el mínimo crítico o por debajo.</p>
       )}
-      {mensaje && (
-        <Alert variant="success" dismissible onClose={() => setMensaje('')}>
-          {mensaje}
+      {mensaje.texto && (
+        <Alert variant={mensaje.tipo} dismissible onClose={() => setMensaje({ tipo: '', texto: '' })} role="alert">
+          {mensaje.texto}
         </Alert>
       )}
       <Card className="tarjeta-formulario">
         <Card.Body>
-          {visibles.length === 0 ? (
+          {cargando ? (
+            <Cargando texto="Cargando servicios..." />
+          ) : visibles.length === 0 ? (
             <p className="text-muted mb-0">No hay servicios para mostrar.</p>
           ) : (
             <Table responsive hover className="tabla-vsm align-middle mb-0">
