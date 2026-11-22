@@ -1,6 +1,6 @@
 // Organismo: formulario de inicio de sesión (actividad de la guía 12).
 // Átomos: CampoTexto, Boton · Molécula: CampoFormulario · Organismo: este archivo.
-// Valida en React y luego busca al usuario con AuthContext (sesión simulada).
+// Valida en React y luego envía el correo y la contraseña a la API (POST /auth/login).
 import { useState } from 'react'
 import { Alert, Form } from 'react-bootstrap'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -19,20 +19,24 @@ function FormularioLogin() {
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const [errorAcceso, setErrorAcceso] = useState('')
+  const [enviando, setEnviando] = useState(false)
 
-  function manejarEnvio(evento) {
+  async function manejarEnvio(evento) {
     evento.preventDefault()
     setErrorAcceso('')
     if (!validarTodo()) return
 
-    const usuario = iniciarSesion(valores.correo, valores.clave)
-    if (!usuario) {
-      setErrorAcceso('Correo o contraseña incorrectos.')
-      return
+    setEnviando(true)
+    try {
+      const usuario = await iniciarSesion(valores.correo, valores.clave)
+      // Vuelve a la página que pidió el login; si no, el personal va al panel y el dueño al inicio.
+      const esPersonal = usuario.rol === 'Administrador' || usuario.rol === 'Recepcionista'
+      navegar(ubicacion.state?.desde ?? (esPersonal ? '/admin' : '/'), { replace: true })
+    } catch (error) {
+      // El backend responde "Credenciales incorrectas" sin decir si el correo existe.
+      setErrorAcceso(error.estado === 401 ? 'Correo o contraseña incorrectos.' : error.message)
+      setEnviando(false)
     }
-    // Vuelve a la página que pidió el login; si no, el personal va al panel y el dueño al inicio.
-    const esPersonal = usuario.tipo === 'Administrador' || usuario.tipo === 'Recepcionista'
-    navegar(ubicacion.state?.desde ?? (esPersonal ? '/admin' : '/'), { replace: true })
   }
 
   return (
@@ -66,7 +70,7 @@ function FormularioLogin() {
         </Alert>
       )}
       <div className="d-grid">
-        <Boton tipo="submit" texto="Iniciar sesión" size="lg" />
+        <Boton tipo="submit" texto={enviando ? 'Ingresando...' : 'Iniciar sesión'} size="lg" disabled={enviando} />
       </div>
       <p className="text-center mt-3 mb-0">
         ¿No tienes cuenta? <Link to="/registro">Regístrate aquí</Link>

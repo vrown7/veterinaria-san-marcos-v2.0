@@ -1,6 +1,7 @@
 // Organismo: formulario de registro de usuario (RF04 de la ERS), con selects
 // dependientes de región y comuna y validación hecha en React.
-// Al registrarse se crea un "Dueño de mascota" y queda con la sesión iniciada.
+// Envía los datos a la API (POST /auth/register): el backend crea un "Dueño de mascota"
+// y luego se inicia la sesión.
 import { useState } from 'react'
 import { Alert, Col, Form, Row } from 'react-bootstrap'
 import { useNavigate } from 'react-router-dom'
@@ -33,6 +34,7 @@ function FormularioRegistro() {
   const { registrar } = useAuth()
   const navegar = useNavigate()
   const [errorRegistro, setErrorRegistro] = useState('')
+  const [enviando, setEnviando] = useState(false)
   const comunas = regiones[valores.region] ?? []
 
   // Al cambiar la región, la comuna elegida deja de ser válida: se limpia.
@@ -40,18 +42,22 @@ function FormularioRegistro() {
     setValores({ ...valores, region: evento.target.value, comuna: '' })
   }
 
-  function manejarEnvio(evento) {
+  async function manejarEnvio(evento) {
     evento.preventDefault()
     setErrorRegistro('')
     if (!validarTodo()) return
+
+    setEnviando(true)
     try {
       const { claveConfirmar: _confirmacion, ...datos } = valores
-      registrar({ ...datos, run: datos.run.trim().toUpperCase(), nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim() })
+      await registrar({ ...datos, run: datos.run.trim().toUpperCase(), nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim() })
       reiniciar()
-      navegar('/', { replace: true })
+      navegar('/', { replace: true, state: { aviso: '¡Cuenta creada! Ya tienes la sesión iniciada.' } })
     } catch (error) {
-      // Por ejemplo: el correo ya está registrado.
-      setErrorRegistro(error.message)
+      // Por ejemplo: el correo ya está registrado (409) o un dato no pasó la validación del backend (400).
+      const detalles = Object.values(error.detalles ?? {})
+      setErrorRegistro(detalles.length > 0 ? detalles.join(' ') : error.message)
+      setEnviando(false)
     }
   }
 
@@ -113,7 +119,7 @@ function FormularioRegistro() {
         </Col>
       </Row>
       <div className="d-grid">
-        <Boton tipo="submit" texto="Crear cuenta" size="lg" />
+        <Boton tipo="submit" texto={enviando ? 'Creando cuenta...' : 'Crear cuenta'} size="lg" disabled={enviando} />
       </div>
       {errorRegistro && (
         <Alert variant="danger" className="mt-3 mb-0" role="alert">

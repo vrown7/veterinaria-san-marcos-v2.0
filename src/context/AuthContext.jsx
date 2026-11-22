@@ -1,52 +1,66 @@
 // AuthContext: la sesión del usuario, compartida por toda la aplicación.
-// La sesión se guarda en localStorage para que siga activa al recargar la página.
-import { createContext, useContext, useState } from 'react'
+// El token JWT vive en sessionStorage (ver services/api.js). Al recargar la página
+// se le pregunta al backend quién es el dueño del token para recuperar la sesión.
+import { createContext, useContext, useEffect, useState } from 'react'
 import * as usuarioService from '../services/usuarioService'
+import { guardarToken, leerToken, registrarAlVencerSesion, segundosRestantes } from '../services/api'
 
-const CLAVE_SESION = 'vsm_sesion'
 const AuthContext = createContext(null)
 
-function leerSesion() {
-  const guardada = localStorage.getItem(CLAVE_SESION)
-  return guardada ? JSON.parse(guardada) : null
-}
-
 export function AuthProvider(props) {
-  const [usuario, setUsuario] = useState(leerSesion)
-
-  function guardarSesion(datos) {
-    if (datos) localStorage.setItem(CLAVE_SESION, JSON.stringify(datos))
-    else localStorage.removeItem(CLAVE_SESION)
-    setUsuario(datos)
-  }
-
-  // Devuelve el usuario si el correo y la contraseña son correctos; si no, null.
-  function iniciarSesion(correo, clave) {
-    const encontrado = usuarioService.autenticar(correo, clave)
-    if (encontrado) guardarSesion(encontrado)
-    return encontrado
-  }
+  const [usuario, setUsuario] = useState(null)
+  // Mientras se revisa el token guardado, las rutas protegidas esperan.
+  const [cargando, setCargando] = useState(() => Boolean(leerToken()))
 
   function cerrarSesion() {
-    guardarSesion(null)
+    guardarToken(null)
+    setUsuario(null)
   }
 
-  // El registro público siempre crea un "Dueño de mascota" y deja la sesión iniciada.
-  function registrar(datos) {
-    const nuevo = usuarioService.crearUsuario({ ...datos, tipo: 'Dueño de mascota' })
-    guardarSesion(nuevo)
-    return nuevo
+  // Al abrir o recargar la página: si hay token guardado, se recupera la sesión.
+  useEffect(() => {
+    registrarAlVencerSesion(cerrarSesion)
+    if (!leerToken()) return
+    usuarioService
+      .obtenerPerfil()
+      .then((perfil) => setUsuario(perfil))
+      .catch(() => cerrarSesion())
+      .finally(() => setCargando(false))
+  }, [])
+
+  // Cierra la sesión sola cuando el token vence.
+  useEffect(() => {
+    const token = leerToken()
+    if (!usuario || !token) return
+    const temporizador = setTimeout(cerrarSesion, Math.max(segundosRestantes(token), 0) * 1000)
+    return () => clearTimeout(temporizador)
+  }, [usuario])
+
+  // Devuelve el usuario si el backend acepta las credenciales; si no, lanza el error de la API.
+  async function iniciarSesion(correo, clave) {
+    const sesion = await usuarioService.iniciarSesion(correo, clave)
+    guardarToken(sesion.accessToken)
+    const perfil = await usuarioService.obtenerPerfil()
+    setUsuario(perfil)
+    return perfil
+  }
+
+  // El registro público crea un "Dueño de mascota" (el rol lo asigna el backend)
+  // y luego inicia sesión con los mismos datos.
+  async function registrar(datos) {
+    await usuarioService.registrar(datos)
+    return iniciarSesion(datos.correo, datos.clave)
   }
 
   // Vuelve a leer los datos del usuario (por ejemplo, después de editar su perfil).
-  function refrescarSesion() {
-    if (usuario) guardarSesion(usuarioService.obtenerUsuario(usuario.id))
+  async function refrescarSesion() {
+    setUsuario(await usuarioService.obtenerPerfil())
   }
 
-  const esPersonal = usuario?.tipo === 'Administrador' || usuario?.tipo === 'Recepcionista'
+  const esPersonal = usuario?.rol === 'Administrador' || usuario?.rol === 'Recepcionista'
 
   return (
-    <AuthContext.Provider value={{ usuario, esPersonal, iniciarSesion, cerrarSesion, registrar, refrescarSesion }}>
+    <AuthContext.Provider value={{ usuario, cargando, esPersonal, iniciarSesion, cerrarSesion, registrar, refrescarSesion }}>
       {props.children}
     </AuthContext.Provider>
   )
