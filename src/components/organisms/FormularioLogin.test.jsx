@@ -5,7 +5,7 @@ import FormularioLogin from './FormularioLogin'
 import { useAuth } from '../../context/AuthContext'
 
 // Mock: reemplazamos el AuthContext real por uno falso. Así la prueba revisa solo el
-// formulario, sin depender de localStorage ni de los usuarios guardados.
+// formulario, sin depender de la API ni de los usuarios guardados.
 vi.mock('../../context/AuthContext', () => ({ useAuth: vi.fn() }))
 
 function renderizar() {
@@ -37,7 +37,7 @@ describe('organismo FormularioLogin', () => {
   })
 
   test('llama a iniciarSesion con el correo y la contraseña escritos', async () => {
-    iniciarSesion.mockReturnValue({ id: 3, nombre: 'Ana', tipo: 'Dueño de mascota' })
+    iniciarSesion.mockResolvedValue({ id: 3, nombre: 'Ana', rol: 'Dueño de mascota' })
     renderizar()
     await userEvent.type(screen.getByLabelText('Correo electrónico'), 'ana@gmail.com')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'ana123')
@@ -47,12 +47,13 @@ describe('organismo FormularioLogin', () => {
   })
 
   test('avisa si el correo o la contraseña son incorrectos', async () => {
-    iniciarSesion.mockReturnValue(null) // el mock simula credenciales malas
+    // el mock simula la respuesta 401 del backend con credenciales malas
+    iniciarSesion.mockRejectedValue({ estado: 401, message: 'Credenciales incorrectas' })
     renderizar()
     await userEvent.type(screen.getByLabelText('Correo electrónico'), 'ana@gmail.com')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'mala1')
     await userEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos.')
   })
 })

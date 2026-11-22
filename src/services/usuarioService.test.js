@@ -1,27 +1,57 @@
-import { autenticar, actualizarUsuario, crearUsuario, listarUsuarios } from './usuarioService'
+// Pruebas del servicio de usuarios. No se llama a la API real:
+// se reemplaza fetch por una versión falsa (mock), como en la guía 15.
+import { actualizarUsuario, iniciarSesion, listarUsuarios } from './usuarioService'
+import { guardarToken } from './api'
+
+// Respuesta falsa de fetch con el estado y el cuerpo que decide cada caso.
+function respuesta(estado, cuerpo) {
+  return { ok: estado >= 200 && estado < 300, status: estado, json: async () => cuerpo }
+}
 
 describe('services/usuarioService', () => {
-  beforeEach(() => localStorage.clear())
-
-  test('autenticar devuelve el usuario sin su contraseña cuando los datos son correctos', () => {
-    const usuario = autenticar('ADMIN@duoc.cl', 'admin123')
-    expect(usuario).toMatchObject({ nombre: 'Daniela', tipo: 'Administrador' })
-    expect(usuario).not.toHaveProperty('clave')
+  afterEach(() => {
+    vi.restoreAllMocks()
+    sessionStorage.clear()
   })
 
-  test('autenticar devuelve null con una contraseña incorrecta', () => {
-    expect(autenticar('admin@duoc.cl', 'otra')).toBeNull()
+  test('iniciarSesion envía el correo y la contraseña al login de la API', async () => {
+    const espia = vi.spyOn(globalThis, 'fetch').mockResolvedValue(respuesta(200, { accessToken: 'abc', tipo: 'Bearer' }))
+
+    const sesion = await iniciarSesion('ana@gmail.com', 'ana123')
+
+    expect(sesion.accessToken).toBe('abc')
+    const [url, opciones] = espia.mock.calls[0]
+    expect(url).toMatch(/\/api\/v1\/auth\/login$/)
+    expect(opciones.method).toBe('POST')
+    expect(JSON.parse(opciones.body)).toEqual({ correo: 'ana@gmail.com', clave: 'ana123' })
   })
 
-  test('crear rechaza un correo ya registrado', () => {
-    expect(() => crearUsuario({ nombre: 'Copia', correo: 'ana@gmail.com', clave: 'abcd' })).toThrow(
-      'Ya existe un usuario con ese correo.',
+  test('con credenciales incorrectas lanza el error 401 que manda el backend', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(respuesta(401, { error: 'Credenciales incorrectas' }))
+
+    await expect(iniciarSesion('ana@gmail.com', 'mala1')).rejects.toMatchObject({
+      estado: 401,
+      message: 'Credenciales incorrectas',
+    })
+  })
+
+  test('las rutas protegidas envían el token en la cabecera Authorization', async () => {
+    guardarToken('token-de-prueba')
+    const espia = vi.spyOn(globalThis, 'fetch').mockResolvedValue(respuesta(200, []))
+
+    await listarUsuarios()
+
+    expect(espia.mock.calls[0][1].headers.Authorization).toBe('Bearer token-de-prueba')
+  })
+
+  test('actualizar devuelve los mensajes por campo cuando el backend responde 400', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      respuesta(400, { error: 'Datos inválidos', detalles: { correo: 'Usa un correo @duoc.cl, @profesor.duoc.cl o @gmail.com.' } }),
     )
-  })
 
-  test('actualizar sin contraseña mantiene la anterior', () => {
-    actualizarUsuario(3, { nombre: 'Ana María', clave: '' })
-    expect(autenticar('ana@gmail.com', 'ana123').nombre).toBe('Ana María')
-    expect(listarUsuarios()).toHaveLength(3)
+    await expect(actualizarUsuario(3, { correo: 'x@hotmail.com' })).rejects.toMatchObject({
+      estado: 400,
+      detalles: { correo: 'Usa un correo @duoc.cl, @profesor.duoc.cl o @gmail.com.' },
+    })
   })
 })

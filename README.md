@@ -5,30 +5,52 @@ Sitio web de la clínica veterinaria San Marcos (Rancagua), migrado a **React**.
 - **Caso:** Forma A — Veterinaria San Marcos
 - **Integrantes:** Nicolás Ortega, Martín Vásquez, Justin Galleguillos
 - **Versión 1 (HTML, CSS y JS):** https://github.com/vrown7/veterinaria-san-marcos
+- **Backend (API REST):** https://github.com/vrown7/veterinaria-san-marcos-backend
 
 ---
 
 ## Cómo ejecutar el proyecto
 
+El frontend necesita el backend corriendo en el mismo servidor, en el puerto 3000
+(ver el README del backend). Las solicitudes van a `http://<misma dirección>:3000/api/v1`.
+
 ```bash
 npm install
-npm run dev        # abre http://localhost:5173
+npm run dev                # en tu computador: http://localhost:5173
+npm run dev -- --host      # en EC2: http://IP_PUBLICA_EC2:5173
 ```
 
 Pruebas unitarias:
 
 ```bash
-npm run test:run   # ejecuta las 66 pruebas
+npm run test:run   # ejecuta las pruebas
 npm run test:cov   # pruebas + reporte de cobertura
 ```
 
-Cuentas de prueba (datos simulados, sin backend):
+Las cuentas de usuario viven en la base de datos del backend. El administrador inicial se crea con
+`npm run db:init` en el backend; los demás usuarios se crean desde Registro o desde Admin → Usuarios.
 
-| Rol | Correo | Contraseña |
-|---|---|---|
-| Administrador | admin@duoc.cl | admin123 |
-| Recepcionista | recepcion@duoc.cl | recep123 |
-| Dueño de mascota | ana@gmail.com | ana123 |
+## Sesión y permisos
+
+- **Inicio de sesión:** el formulario envía el correo y la contraseña a `POST /api/v1/auth/login`. El backend
+  responde con un JWT.
+- **Dónde se guarda el token:** en `sessionStorage`. Sobrevive a recargar la página y se borra al cerrar la
+  pestaña, así queda menos tiempo expuesto que en `localStorage`. El riesgo es que un script malicioso en la
+  página (XSS) podría leerlo; por eso no se guarda la contraseña ni datos sensibles, y el token vence en 1 hora.
+- **Recargar la página:** `AuthContext` lee el token guardado y pide `GET /api/v1/auth/me` para recuperar al
+  usuario. Mientras tanto, las rutas protegidas muestran "Cargando sesión".
+- **Cierre de sesión:** "Salir" borra el token. También se borra solo cuando el token vence o cuando la API
+  responde 401.
+- **Restricciones por rol:** `RutaProtegida` manda al login si no hay sesión y al inicio (con un aviso) si el rol
+  no tiene permiso. Los menús y botones se muestran según el rol. Esto solo ordena la interfaz: el backend vuelve
+  a revisar el token y el rol en cada solicitud.
+
+| Ruta | Acceso |
+|---|---|
+| `/`, `/servicios`, `/categorias`, `/ofertas`, `/nosotros`, `/blog`, `/contacto`, `/login`, `/registro`, `/solicitud` | Pública |
+| `/mis-citas` | Con sesión |
+| `/admin`, `/admin/citas`, `/admin/servicios`, `/admin/criticos`, `/admin/perfil` | Administrador y Recepcionista |
+| `/admin/usuarios`, `/admin/categorias`, `/admin/reportes`, crear y editar servicios | Solo Administrador |
 
 ---
 
@@ -65,7 +87,7 @@ src/
 │   └── templates/      PlantillaPublica y PlantillaAdmin
 ├── pages/              Una página por ruta (pages/admin para el panel)
 ├── data/               Datos de partida (servicios, categorías, usuarios, citas, regiones, blog)
-├── services/           CRUD de servicios, categorías, citas, usuarios y solicitud (localStorage)
+├── services/           api.js (fetch a la API), usuarios (API) y servicios, categorías, citas y solicitud (localStorage)
 ├── context/            Estado compartido: servicios, sesión, solicitud y citas
 ├── hooks/              Lógica común de los formularios
 ├── routes/             RutaProtegida (sesión y rol)

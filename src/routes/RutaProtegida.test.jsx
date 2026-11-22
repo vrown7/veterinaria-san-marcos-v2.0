@@ -35,13 +35,20 @@ describe('RutaProtegida', () => {
   })
 
   test('un dueño de mascota no puede entrar al panel', () => {
-    useAuth.mockReturnValue({ usuario: { tipo: 'Dueño de mascota' } })
+    useAuth.mockReturnValue({ usuario: { rol: 'Dueño de mascota' } })
     renderizarEn('/admin')
     expect(screen.getByText('Inicio público')).toBeInTheDocument()
   })
 
+  test('mientras se recupera la sesión no redirige al login', () => {
+    useAuth.mockReturnValue({ usuario: null, cargando: true })
+    renderizarEn('/admin')
+    expect(screen.getByText('Cargando sesión...')).toBeInTheDocument()
+    expect(screen.queryByText('Pantalla de login')).not.toBeInTheDocument()
+  })
+
   test('la recepcionista sí entra al panel', () => {
-    useAuth.mockReturnValue({ usuario: { tipo: 'Recepcionista' } })
+    useAuth.mockReturnValue({ usuario: { rol: 'Recepcionista' } })
     renderizarEn('/admin')
     expect(screen.getByText('Panel de administración')).toBeInTheDocument()
   })
