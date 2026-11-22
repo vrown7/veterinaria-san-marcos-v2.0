@@ -16,7 +16,7 @@ function PlantillaAdmin(props) {
             <span className="barra-navegacion__nombre">Panel San Marcos</span>
           </Link>
           <div className="text-white-50 small text-end">
-            {usuario?.nombre} · {usuario?.tipo}{' '}
+            {usuario?.nombre} · {usuario?.rol}{' '}
             <Link to="/" className="text-white ms-2">
               Ver sitio
             </Link>

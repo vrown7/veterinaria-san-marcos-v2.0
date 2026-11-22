@@ -29,7 +29,7 @@ function AdminServicioDetalle() {
           <Link to="/admin/servicios" className="btn btn-outline-vsm btn-sm">
             ← Volver
           </Link>
-          {usuario.tipo === 'Administrador' && (
+          {usuario.rol === 'Administrador' && (
             <Link to={`/admin/servicios/${servicio.id}/editar`} className="btn btn-vsm btn-sm">
               Editar
             </Link>

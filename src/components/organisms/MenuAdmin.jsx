@@ -17,7 +17,7 @@ const opciones = [
 
 function MenuAdmin() {
   const { usuario } = useAuth()
-  const esAdmin = usuario?.tipo === 'Administrador'
+  const esAdmin = usuario?.rol === 'Administrador'
   const visibles = opciones.filter((o) => esAdmin || !o.soloAdmin)
 
   return (

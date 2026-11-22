@@ -12,7 +12,7 @@ function AdminServicios(props) {
   const soloCriticos = props.soloCriticos || false
   const { servicios, eliminar } = useServicios()
   const { usuario } = useAuth()
-  const esAdmin = usuario.tipo === 'Administrador'
+  const esAdmin = usuario.rol === 'Administrador'
   const [porEliminar, setPorEliminar] = useState(null)
   const [mensaje, setMensaje] = useState('')
 

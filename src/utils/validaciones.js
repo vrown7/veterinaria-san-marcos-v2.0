@@ -179,8 +179,8 @@ export function validarUsuario(datos, { correosUsados = [], esNuevo = true } = {
   if (!base.correo && correosUsados.includes(datos.correo.trim().toLowerCase())) {
     base.correo = 'Ya existe un usuario con ese correo.'
   }
-  if (!['Administrador', 'Recepcionista', 'Dueño de mascota'].includes(datos.tipo)) {
-    base.tipo = 'Selecciona el tipo de usuario.'
+  if (!['Administrador', 'Recepcionista', 'Dueño de mascota'].includes(datos.rol)) {
+    base.rol = 'Selecciona el rol del usuario.'
   }
   return base
 }

@@ -7,7 +7,7 @@ import { useFormulario } from '../../hooks/useFormulario'
 import { validarUsuario } from '../../utils/validaciones'
 import regiones from '../../data/regiones.json'
 
-const TIPOS = ['Administrador', 'Recepcionista', 'Dueño de mascota']
+const ROLES = ['Administrador', 'Recepcionista', 'Dueño de mascota']
 
 function FormularioUsuario(props) {
   const usuario = props.usuario
@@ -20,7 +20,7 @@ function FormularioUsuario(props) {
       apellidos: usuario?.apellidos ?? '',
       correo: usuario?.correo ?? '',
       clave: '',
-      tipo: usuario?.tipo ?? '',
+      rol: usuario?.rol ?? '',
       region: usuario?.region ?? '',
       comuna: usuario?.comuna ?? '',
       direccion: usuario?.direccion ?? '',
@@ -67,7 +67,7 @@ function FormularioUsuario(props) {
           />
         </Col>
         <Col xs={12} md={4}>
-          <CampoSelector id="usuario-tipo" etiqueta="Tipo de usuario" textoInicial="Selecciona el tipo" opciones={TIPOS} {...campo('tipo')} />
+          <CampoSelector id="usuario-rol" etiqueta="Rol" textoInicial="Selecciona el rol" opciones={ROLES} {...campo('rol')} />
         </Col>
         <Col xs={12} md={4}>
           <CampoSelector
@@ -93,7 +93,11 @@ function FormularioUsuario(props) {
           <CampoFormulario id="usuario-direccion" etiqueta="Dirección" {...campo('direccion')} />
         </Col>
       </Row>
-      <Boton tipo="submit" texto={esNuevo ? 'Crear usuario' : 'Guardar cambios'} />
+      <Boton
+        tipo="submit"
+        texto={props.guardando ? 'Guardando...' : esNuevo ? 'Crear usuario' : 'Guardar cambios'}
+        disabled={props.guardando}
+      />
     </Form>
   )
 }

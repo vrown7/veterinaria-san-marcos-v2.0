@@ -8,6 +8,7 @@ import { useCitas } from '../../context/CitasContext'
 import { useServicios } from '../../context/ServiciosContext'
 import { useAuth } from '../../context/AuthContext'
 import { listarUsuarios } from '../../services/usuarioService'
+import { useEffect, useState } from 'react'
 
 function AdminInicio() {
   const { citas } = useCitas()
@@ -16,6 +17,16 @@ function AdminInicio() {
   const pendientes = citas.filter((c) => c.estado === 'Pendiente')
   const criticos = servicios.filter((s) => s.stock <= s.stockCritico)
   const recientes = [...citas].sort((a, b) => b.id - a.id).slice(0, 5)
+  const esAdmin = usuario.rol === 'Administrador'
+  // Solo el Administrador puede listar usuarios en la API.
+  const [totalUsuarios, setTotalUsuarios] = useState('—')
+
+  useEffect(() => {
+    if (!esAdmin) return
+    listarUsuarios()
+      .then((lista) => setTotalUsuarios(lista.filter((u) => u.activo).length))
+      .catch(() => setTotalUsuarios('—'))
+  }, [esAdmin])
 
   return (
     <PlantillaAdmin titulo={`Hola, ${usuario.nombre}`}>
@@ -32,9 +43,9 @@ function AdminInicio() {
         <Col xs={6} xl={3}>
           <TarjetaResumen
             titulo="Usuarios"
-            valor={listarUsuarios().length}
-            detalle="registrados"
-            enlace={usuario.tipo === 'Administrador' ? '/admin/usuarios' : undefined}
+            valor={totalUsuarios}
+            detalle="activos"
+            enlace={esAdmin ? '/admin/usuarios' : undefined}
           />
         </Col>
       </Row>

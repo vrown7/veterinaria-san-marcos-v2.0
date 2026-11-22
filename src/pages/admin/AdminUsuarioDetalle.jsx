@@ -1,5 +1,6 @@
 // Página admin: mostrar un usuario y su historial de solicitudes de cita.
-import { Card } from 'react-bootstrap'
+import { useEffect, useState } from 'react'
+import { Card, Spinner } from 'react-bootstrap'
 import { Link, useParams } from 'react-router-dom'
 import PlantillaAdmin from '../../components/templates/PlantillaAdmin'
 import TablaCitas from '../../components/organisms/TablaCitas'
@@ -10,12 +11,28 @@ import { obtenerUsuario } from '../../services/usuarioService'
 function AdminUsuarioDetalle() {
   const { id } = useParams()
   const { citas } = useCitas()
-  const usuario = obtenerUsuario(Number(id))
+  const [usuario, setUsuario] = useState(null)
+  const [error, setError] = useState('')
 
+  useEffect(() => {
+    obtenerUsuario(id)
+      .then(setUsuario)
+      .catch((e) => setError(e.estado === 404 ? 'Usuario no encontrado' : e.message))
+  }, [id])
+
+  if (error) {
+    return (
+      <PlantillaAdmin titulo={error}>
+        <Link to="/admin/usuarios">Volver a usuarios</Link>
+      </PlantillaAdmin>
+    )
+  }
   if (!usuario) {
     return (
-      <PlantillaAdmin titulo="Usuario no encontrado">
-        <Link to="/admin/usuarios">Volver a usuarios</Link>
+      <PlantillaAdmin titulo="Detalle de usuario">
+        <Spinner animation="border" role="status">
+          <span className="visually-hidden">Cargando usuario...</span>
+        </Spinner>
       </PlantillaAdmin>
     )
   }
@@ -44,8 +61,10 @@ function AdminUsuarioDetalle() {
             <dd>{usuario.run}</dd>
             <dt>Correo</dt>
             <dd>{usuario.correo}</dd>
-            <dt>Tipo</dt>
-            <dd>{usuario.tipo}</dd>
+            <dt>Rol</dt>
+            <dd>{usuario.rol}</dd>
+            <dt>Estado</dt>
+            <dd>{usuario.activo ? 'Activo' : 'Inactivo'}</dd>
             <dt>Dirección</dt>
             <dd>
               {usuario.direccion}, {usuario.comuna}

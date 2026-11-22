@@ -21,14 +21,14 @@ function AdminPerfil() {
             <dt>Correo</dt>
             <dd>{usuario.correo}</dd>
             <dt>Rol</dt>
-            <dd>{usuario.tipo}</dd>
+            <dd>{usuario.rol}</dd>
             <dt>Dirección</dt>
             <dd>
               {usuario.direccion}, {usuario.comuna}
             </dd>
           </dl>
           <div className="d-flex gap-2 flex-wrap">
-            {usuario.tipo === 'Administrador' && (
+            {usuario.rol === 'Administrador' && (
               <Link to={`/admin/usuarios/${usuario.id}/editar`} className="btn btn-vsm">
                 Editar mis datos
               </Link>
