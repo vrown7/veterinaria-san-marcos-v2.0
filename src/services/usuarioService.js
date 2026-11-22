@@ -1,57 +1,37 @@
-// usuarioService: CRUD de usuarios e inicio de sesión simulado (sin backend en el Parcial 2).
-import usuariosIniciales from '../data/usuarios.json'
-import { guardarLista, leerLista, siguienteId } from './almacenamiento'
+// usuarioService: usuarios e inicio de sesión, consultando la API del backend.
+import { pedir } from './api'
 
-const CLAVE = 'vsm_usuarios'
-
-const leer = () => leerLista(CLAVE, usuariosIniciales)
-const guardar = (lista) => guardarLista(CLAVE, lista)
-
-// Nunca se entrega la contraseña fuera del service.
-function sinClave(usuario) {
-  if (!usuario) return null
-  const { clave: _clave, ...resto } = usuario
-  return resto
+export function iniciarSesion(correo, clave) {
+  return pedir('/auth/login', { metodo: 'POST', cuerpo: { correo, clave } })
 }
 
-const normalizar = (correo) => correo.trim().toLowerCase()
+export function registrar(datos) {
+  return pedir('/auth/register', { metodo: 'POST', cuerpo: datos })
+}
+
+// Datos del usuario dueño del token.
+export function obtenerPerfil() {
+  return pedir('/auth/me')
+}
 
 export function listarUsuarios() {
-  return leer().map(sinClave)
+  return pedir('/usuarios')
 }
 
 export function obtenerUsuario(id) {
-  return sinClave(leer().find((u) => u.id === id))
-}
-
-export function existeCorreo(correo, idIgnorado = null) {
-  return leer().some((u) => normalizar(u.correo) === normalizar(correo) && u.id !== idIgnorado)
+  return pedir(`/usuarios/${id}`)
 }
 
 export function crearUsuario(datos) {
-  if (existeCorreo(datos.correo)) throw new Error('Ya existe un usuario con ese correo.')
-  const lista = leer()
-  const nuevo = { ...datos, correo: normalizar(datos.correo), id: siguienteId(lista) }
-  guardar([...lista, nuevo])
-  return sinClave(nuevo)
+  return pedir('/usuarios', { metodo: 'POST', cuerpo: datos })
 }
 
-// Si "cambios.clave" viene vacía, se mantiene la contraseña anterior.
+// Si "cambios.clave" viene vacía, el backend mantiene la contraseña anterior.
 export function actualizarUsuario(id, cambios) {
-  const { clave, ...resto } = cambios
-  const lista = leer().map((u) =>
-    u.id === id ? { ...u, ...resto, ...(clave ? { clave } : {}), ...(resto.correo ? { correo: normalizar(resto.correo) } : {}) } : u,
-  )
-  guardar(lista)
-  return sinClave(lista.find((u) => u.id === id))
+  return pedir(`/usuarios/${id}`, { metodo: 'PUT', cuerpo: cambios })
 }
 
-export function eliminarUsuario(id) {
-  guardar(leer().filter((u) => u.id !== id))
-}
-
-// Devuelve el usuario (sin contraseña) si el correo y la contraseña coinciden; si no, null.
-export function autenticar(correo, clave) {
-  const usuario = leer().find((u) => normalizar(u.correo) === normalizar(correo) && u.clave === clave)
-  return sinClave(usuario)
+// No borra al usuario: el backend lo deja inactivo y ya no puede iniciar sesión.
+export function desactivarUsuario(id) {
+  return pedir(`/usuarios/${id}`, { metodo: 'DELETE' })
 }
