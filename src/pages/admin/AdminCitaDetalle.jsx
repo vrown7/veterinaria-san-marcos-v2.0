@@ -1,23 +1,38 @@
 // Página admin: ficha (comprobante) de una solicitud de cita. La recepcionista la
-// confirma, propone otro horario o la cancela.
+// confirma, propone otro horario o la cancela; el Administrador además puede eliminarla.
+// Cada acción llama a la API; si el horario ya está ocupado, el backend responde 409.
 import { useState } from 'react'
-import { Alert, Card, Col, Row } from 'react-bootstrap'
-import { Link, useParams } from 'react-router-dom'
+import { Alert, Card, Col, Modal, Row } from 'react-bootstrap'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import PlantillaAdmin from '../../components/templates/PlantillaAdmin'
 import DetalleSolicitud from '../../components/organisms/DetalleSolicitud'
 import EtiquetaEstadoCita from '../../components/atoms/EtiquetaEstadoCita'
 import Boton from '../../components/atoms/Boton'
 import SelectorFechaHora from '../../components/molecules/SelectorFechaHora'
+import Cargando from '../../components/atoms/Cargando'
+import { useAuth } from '../../context/AuthContext'
 import { useCitas } from '../../context/CitasContext'
 import { esDomingo, fechaMinimaCita, formatearFecha, HORARIOS } from '../../utils/agenda'
 
 function AdminCitaDetalle() {
   const { id } = useParams()
-  const { citas, cambiarEstado, proponerHorario } = useCitas()
+  const { citas, cargando, cambiarEstado, proponerHorario, eliminar } = useCitas()
+  const { usuario } = useAuth()
+  const navegar = useNavigate()
   const [propuesta, setPropuesta] = useState({ fecha: '', hora: '' })
   const [errores, setErrores] = useState({})
-  const [mensaje, setMensaje] = useState('')
+  const [mensaje, setMensaje] = useState({ tipo: '', texto: '' })
+  const [enviando, setEnviando] = useState(false)
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false)
   const cita = citas.find((c) => c.id === Number(id))
+
+  if (cargando) {
+    return (
+      <PlantillaAdmin titulo="Solicitud de cita">
+        <Cargando texto="Cargando solicitud..." />
+      </PlantillaAdmin>
+    )
+  }
 
   if (!cita) {
     return (
@@ -27,9 +42,31 @@ function AdminCitaDetalle() {
     )
   }
 
+  // Ejecuta la acción en la API y muestra el resultado o el error que responde el backend.
+  async function ejecutar(accion, textoExito) {
+    setEnviando(true)
+    try {
+      await accion()
+      setMensaje({ tipo: 'success', texto: textoExito })
+    } catch (error) {
+      setMensaje({ tipo: 'danger', texto: error.message })
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   function cambiar(estado) {
-    cambiarEstado(cita.id, estado)
-    setMensaje(`La solicitud quedó ${estado.toLowerCase()}.`)
+    ejecutar(() => cambiarEstado(cita.id, estado), `La solicitud quedó ${estado.toLowerCase()}.`)
+  }
+
+  async function eliminarCita() {
+    setConfirmarEliminar(false)
+    try {
+      await eliminar(cita.id)
+      navegar('/admin/citas')
+    } catch (error) {
+      setMensaje({ tipo: 'danger', texto: error.message })
+    }
   }
 
   function enviarPropuesta() {
@@ -39,8 +76,7 @@ function AdminCitaDetalle() {
     if (!HORARIOS.includes(propuesta.hora)) encontrados.hora = 'Selecciona un horario.'
     setErrores(encontrados)
     if (Object.keys(encontrados).length) return
-    proponerHorario(cita.id, propuesta.fecha, propuesta.hora)
-    setMensaje('Se envió la propuesta de horario al dueño.')
+    ejecutar(() => proponerHorario(cita.id, propuesta.fecha, propuesta.hora), 'Se envió la propuesta de horario al dueño.')
   }
 
   const editable = cita.estado !== 'Cancelada'
@@ -54,9 +90,9 @@ function AdminCitaDetalle() {
         </Link>
       }
     >
-      {mensaje && (
-        <Alert variant="success" dismissible onClose={() => setMensaje('')}>
-          {mensaje}
+      {mensaje.texto && (
+        <Alert variant={mensaje.tipo} dismissible onClose={() => setMensaje({ tipo: '', texto: '' })} role="alert">
+          {mensaje.texto}
         </Alert>
       )}
       <Row className="g-4">
@@ -115,8 +151,10 @@ function AdminCitaDetalle() {
               ) : (
                 <>
                   <div className="d-flex gap-2 flex-wrap mb-4">
-                    {cita.estado !== 'Confirmada' && <Boton texto="Confirmar cita" onClick={() => cambiar('Confirmada')} />}
-                    <Boton variante="outline-danger" texto="Cancelar cita" onClick={() => cambiar('Cancelada')} />
+                    {cita.estado !== 'Confirmada' && (
+                      <Boton texto="Confirmar cita" disabled={enviando} onClick={() => cambiar('Confirmada')} />
+                    )}
+                    <Boton variante="outline-danger" texto="Cancelar cita" disabled={enviando} onClick={() => cambiar('Cancelada')} />
                   </div>
                   <h3 className="fs-6">Proponer otro horario</h3>
                   <SelectorFechaHora
@@ -126,13 +164,28 @@ function AdminCitaDetalle() {
                     onChange={(e) => setPropuesta({ ...propuesta, [e.target.name]: e.target.value })}
                     prefijo="propuesta"
                   />
-                  <Boton variante="outline-vsm" texto="Enviar propuesta" onClick={enviarPropuesta} />
+                  <Boton variante="outline-vsm" texto="Enviar propuesta" disabled={enviando} onClick={enviarPropuesta} />
                 </>
+              )}
+              {usuario.rol === 'Administrador' && (
+                <div className="border-top mt-4 pt-3">
+                  <Boton size="sm" variante="outline-danger" texto="Eliminar solicitud" onClick={() => setConfirmarEliminar(true)} />
+                </div>
               )}
             </Card.Body>
           </Card>
         </Col>
       </Row>
+      <Modal show={confirmarEliminar} onHide={() => setConfirmarEliminar(false)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title>Eliminar solicitud</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>¿Seguro que quieres eliminar la solicitud {cita.numero}? Esta acción no se puede deshacer.</Modal.Body>
+        <Modal.Footer>
+          <Boton variante="secondary" texto="Volver" onClick={() => setConfirmarEliminar(false)} />
+          <Boton variante="danger" texto="Sí, eliminar" onClick={eliminarCita} />
+        </Modal.Footer>
+      </Modal>
     </PlantillaAdmin>
   )
 }
