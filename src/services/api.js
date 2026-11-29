@@ -1,9 +1,9 @@
 // api: todo lo que el frontend necesita para hablar con el backend, usando Axios.
 import axios from 'axios'
 
-// El backend corre en el mismo servidor que el frontend, en el puerto 3000.
-// Así la dirección sirve igual en localhost y con la IP pública de EC2.
-export const URL_API = `http://${window.location.hostname}:3000/api/v1`
+// La dirección del backend sale de la variable de entorno VITE_API_URL (archivo .env).
+// Así el frontend y el backend pueden estar en servidores distintos.
+export const URL_API = import.meta.env.VITE_API_URL
 
 // Cliente de Axios con la dirección base y el tipo de contenido JSON.
 export const clienteApi = axios.create({

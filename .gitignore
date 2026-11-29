@@ -25,3 +25,6 @@ dist-ssr
 
 # Informe de cobertura
 coverage
+
+# Variables de entorno (la dirección real del backend)
+.env
