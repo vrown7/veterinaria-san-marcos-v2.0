@@ -11,8 +11,22 @@ Sitio web de la clínica veterinaria San Marcos (Rancagua), migrado a **React**.
 
 ## Cómo ejecutar el proyecto
 
-El frontend necesita el backend corriendo en el mismo servidor, en el puerto 3000
-(ver el README del backend). Las solicitudes van a `http://<misma dirección>:3000/api/v1`.
+El frontend consume la API del backend con **Axios** (ver el README del backend). La dirección de la API
+se configura en la variable de entorno `VITE_API_URL`, así el frontend y el backend pueden estar en el mismo
+servidor o en servidores distintos.
+
+1. Copia `.env.example` como `.env` y escribe la dirección del backend:
+
+   ```bash
+   cp .env.example .env
+   # en tu computador: VITE_API_URL=http://localhost:3000/api/v1
+   # en EC2:           VITE_API_URL=http://IP_PUBLICA_EC2:3000/api/v1
+   ```
+
+   El archivo `.env` no se sube a GitHub. Si cambias `VITE_API_URL`, reinicia `npm run dev`, porque Vite
+   lee la variable al iniciar. La IP pública de EC2 cambia cada vez que se inicia el laboratorio.
+
+2. Instala y ejecuta:
 
 ```bash
 npm install
@@ -56,7 +70,7 @@ Las cuentas de usuario viven en la base de datos del backend. El administrador i
 
 ## Tecnologías
 
-React + Vite · React Bootstrap · React Router · Vitest + Testing Library
+React + Vite · React Bootstrap · React Router · Axios · Vitest + Testing Library
 
 ---
 
@@ -91,7 +105,7 @@ src/
 │   └── templates/      PlantillaPublica y PlantillaAdmin
 ├── pages/              Una página por ruta (pages/admin para el panel)
 ├── data/               Datos de partida (servicios, categorías, usuarios, citas, regiones, blog)
-├── services/           api.js (fetch a la API); usuarios, servicios y citas (API); categorías y solicitud en curso (localStorage)
+├── services/           api.js (cliente Axios de la API); usuarios, servicios y citas (API); categorías y solicitud en curso (localStorage)
 ├── context/            Estado compartido: servicios, sesión, solicitud y citas
 ├── hooks/              Lógica común de los formularios
 ├── routes/             RutaProtegida (sesión y rol)
@@ -147,7 +161,8 @@ Según el historial de commits del repositorio (`main`).
 
 ## Pruebas unitarias y cobertura
 
-- 66 pruebas en 17 archivos, todas pasan (`npm run test:run`).
-- Cobertura con `npm run test:cov`: 65,34 % de líneas (services 91,66 %).
+- 63 pruebas en 17 archivos, todas pasan (`npm run test:run`). Las de services simulan la solicitud de Axios
+  con `vi.spyOn`, así no llaman a la API real.
+- Cobertura con `npm run test:cov`: 60,8 % de líneas (services 80,23 %).
 - Informe completo: [docs/documento-cobertura.md](docs/documento-cobertura.md)
 
