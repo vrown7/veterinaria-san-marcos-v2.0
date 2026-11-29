@@ -1,7 +1,15 @@
-// api: todo lo que el frontend necesita para hablar con el backend.
+// api: todo lo que el frontend necesita para hablar con el backend, usando Axios.
+import axios from 'axios'
+
 // El backend corre en el mismo servidor que el frontend, en el puerto 3000.
 // Así la dirección sirve igual en localhost y con la IP pública de EC2.
 export const URL_API = `http://${window.location.hostname}:3000/api/v1`
+
+// Cliente de Axios con la dirección base y el tipo de contenido JSON.
+export const clienteApi = axios.create({
+  baseURL: URL_API,
+  headers: { 'Content-Type': 'application/json' },
+})
 
 // El token se guarda en sessionStorage: sobrevive a recargar la página,
 // pero se borra al cerrar la pestaña (queda menos tiempo expuesto que en localStorage).
@@ -42,30 +50,28 @@ export class ErrorApi extends Error {
   }
 }
 
-// Hace la solicitud con fetch, agrega el token si hay sesión y revisa la respuesta.
+// Hace la solicitud con Axios, agrega el token si hay sesión y revisa la respuesta.
 export async function pedir(ruta, opciones = {}) {
   const token = leerToken()
-  const cabeceras = { 'Content-Type': 'application/json' }
+  const cabeceras = {}
   if (token) cabeceras.Authorization = `Bearer ${token}`
 
-  let respuesta
   try {
-    respuesta = await fetch(`${URL_API}${ruta}`, {
+    const respuesta = await clienteApi.request({
+      url: ruta,
       method: opciones.metodo ?? 'GET',
       headers: cabeceras,
-      body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined,
+      data: opciones.cuerpo,
     })
-  } catch {
-    throw new ErrorApi(0, 'No se pudo conectar con el servidor. Intenta de nuevo.')
-  }
-
-  if (respuesta.status === 204) return null
-  const datos = await respuesta.json().catch(() => null)
-
-  if (!respuesta.ok) {
+    return respuesta.status === 204 ? null : respuesta.data
+  } catch (error) {
+    // Sin error.response el servidor no respondió (apagado o sin red).
+    if (!error.response) {
+      throw new ErrorApi(0, 'No se pudo conectar con el servidor. Intenta de nuevo.')
+    }
+    const { status, data } = error.response
     // Con sesión iniciada, un 401 significa que el token venció o ya no sirve.
-    if (respuesta.status === 401 && token) alVencerSesion()
-    throw new ErrorApi(respuesta.status, datos?.error ?? 'Ocurrió un error inesperado.', datos?.detalles)
+    if (status === 401 && token) alVencerSesion()
+    throw new ErrorApi(status, data?.error ?? 'Ocurrió un error inesperado.', data?.detalles)
   }
-  return datos
 }
