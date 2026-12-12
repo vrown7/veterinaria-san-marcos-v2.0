@@ -1,4 +1,5 @@
-// Átomo: lista desplegable (select). Las opciones llegan por props.
+// Átomo: lista desplegable (select). Las opciones llegan por props: pueden ser textos
+// o { valor, texto, deshabilitada } cuando lo que se guarda no es lo que se muestra (ej. un id).
 import { Form } from 'react-bootstrap'
 
 function Selector(props) {
@@ -10,11 +11,14 @@ function Selector(props) {
   return (
     <Form.Select {...atributos}>
       <option value="">{textoInicial}</option>
-      {props.opciones.map((opcion) => (
-        <option key={opcion} value={opcion}>
-          {opcion}
-        </option>
-      ))}
+      {props.opciones.map((opcion) => {
+        const { valor, texto, deshabilitada } = typeof opcion === 'object' ? opcion : { valor: opcion, texto: opcion }
+        return (
+          <option key={valor} value={valor} disabled={deshabilitada}>
+            {texto}
+          </option>
+        )
+      })}
     </Form.Select>
   )
 }

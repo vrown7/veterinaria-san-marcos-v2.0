@@ -6,7 +6,7 @@ export const HORARIOS = [
   '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
 ]
 
-export const ESTADOS_CITA = ['Pendiente', 'Confirmada', 'Reprogramada', 'Cancelada']
+export const ESTADOS_CITA = ['Pendiente', 'Confirmada', 'Reprogramada', 'Cancelada', 'Atendida']
 
 export const ESPECIES = ['Perro', 'Gato', 'Conejo', 'Ave', 'Otro']
 

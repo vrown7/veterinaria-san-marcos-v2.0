@@ -4,6 +4,8 @@ import {
   validarRun,
   validarServicio,
   validarSolicitudCita,
+  validarMascota,
+  validarAtencion,
 } from './validaciones'
 
 describe('utils/validaciones', () => {
@@ -37,8 +39,8 @@ describe('validarSolicitudCita', () => {
     apellidos: 'Pérez',
     correo: 'ana@gmail.com',
     telefono: '912345678',
-    mascota: 'Toby',
-    especie: 'Perro',
+    mascotaId: '3',
+    motivo: 'Vacuna anual',
     fecha: '2026-10-21', // miércoles
     hora: '10:00',
   }
@@ -63,7 +65,7 @@ describe('validarServicio', () => {
   const servicio = {
     codigo: 'sv006',
     nombre: 'Control de peso',
-    categoria: 'Consultas',
+    categoriaId: '1',
     especie: 'Perro / Gato',
     duracion: '20 min',
     precio: '12000',
@@ -81,5 +83,51 @@ describe('validarServicio', () => {
     const errores = validarServicio({ ...servicio, precio: 'abc' }, ['SV006'])
     expect(errores.codigo).toBe('Ya existe un servicio con ese código.')
     expect(errores.precio).toMatch(/número entero mayor a 0/)
+  })
+})
+
+describe('validarMascota', () => {
+  const hoy = new Date('2026-12-11T12:00:00')
+  const mascota = { usuarioId: '', nombre: 'Luna', especie: 'Perro', sexo: 'Hembra', raza: '', fechaNacimiento: '2021-03-10', peso: '12.5' }
+
+  test('acepta una mascota completa', () => {
+    expect(validarMascota(mascota, { hoy })).toEqual({})
+  })
+
+  test('rechaza especie, sexo, nacimiento futuro y peso inválidos', () => {
+    const errores = validarMascota({ ...mascota, especie: 'Dragón', sexo: '', fechaNacimiento: '2027-01-01', peso: '-2' }, { hoy })
+    expect(Object.keys(errores)).toEqual(['especie', 'sexo', 'fechaNacimiento', 'peso'])
+  })
+
+  test('el personal debe elegir el dueño', () => {
+    expect(validarMascota(mascota, { conDueno: true, hoy }).usuarioId).toBe('Selecciona el dueño de la mascota.')
+  })
+})
+
+describe('validarAtencion', () => {
+  const hoy = new Date('2026-12-11T12:00:00')
+  const atencion = {
+    fecha: '2026-12-11',
+    motivo: 'Control',
+    diagnostico: 'Buen estado general',
+    peso: '',
+    proximoControl: '2027-06-11',
+    vacunaNombre: '',
+    vacunaVencimiento: '',
+  }
+
+  test('acepta una atención sin vacuna', () => {
+    expect(validarAtencion(atencion, hoy)).toEqual({})
+  })
+
+  test('exige diagnóstico y un próximo control posterior', () => {
+    const errores = validarAtencion({ ...atencion, diagnostico: ' ', proximoControl: '2026-12-01' }, hoy)
+    expect(errores.diagnostico).toBe('El diagnóstico es obligatorio.')
+    expect(errores.proximoControl).toBe('El próximo control debe ser posterior a la atención.')
+  })
+
+  test('si se indica una vacuna, el vencimiento debe ser posterior a la atención', () => {
+    const errores = validarAtencion({ ...atencion, vacunaNombre: 'Rabia', vacunaVencimiento: '2026-12-11' }, hoy)
+    expect(errores.vacunaVencimiento).toBe('El vencimiento debe ser posterior a la atención.')
   })
 })

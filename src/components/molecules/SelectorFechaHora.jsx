@@ -1,4 +1,5 @@
 // Molécula: fecha y hora de la cita, con los horarios de atención de la clínica.
+// "ocupadas" son las horas que ya tienen una cita confirmada: se muestran sin poder elegirse.
 import { Col, Row } from 'react-bootstrap'
 import CampoFormulario from './CampoFormulario'
 import CampoSelector from './CampoSelector'
@@ -7,6 +8,10 @@ import { HORARIOS, fechaMinimaCita } from '../../utils/agenda'
 function SelectorFechaHora(props) {
   const errores = props.errores || {}
   const prefijo = props.prefijo || 'cita'
+  const ocupadas = props.ocupadas || []
+  const opciones = HORARIOS.map((hora) =>
+    ocupadas.includes(hora) ? { valor: hora, texto: `${hora} (ocupado)`, deshabilitada: true } : hora,
+  )
   return (
     <Row>
       <Col xs={12} md={6}>
@@ -29,7 +34,7 @@ function SelectorFechaHora(props) {
           name="hora"
           etiqueta="Hora"
           textoInicial="Selecciona un horario"
-          opciones={HORARIOS}
+          opciones={opciones}
           value={props.hora}
           onChange={props.onChange}
           onBlur={props.onBlur}

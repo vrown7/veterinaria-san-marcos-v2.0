@@ -1,4 +1,4 @@
-import { HORARIOS, esDomingo, fechaMinimaCita } from './agenda'
+import { ESPECIES, HORARIOS, aTextoFecha, esDomingo, fechaMinimaCita } from './agenda'
 
 // Reglas de validación de formularios (migradas desde js/cuentas.js de la versión 1).
 // Cada función "validarX" recibe los valores del formulario y devuelve un objeto con
@@ -122,15 +122,19 @@ export function validarContacto({ nombre, correo, comentario }) {
 // Solicitud de cita (checkout). "hoy" se puede pasar desde la prueba para que no
 // dependa del día en que se ejecuta.
 export function validarSolicitudCita(datos, hoy = new Date()) {
-  const { nombre, apellidos, correo, telefono, mascota, especie, fecha, hora } = datos
+  const { nombre, apellidos, correo, telefono, mascotaId, motivo, fecha, hora } = datos
   const minima = fechaMinimaCita(hoy)
   return soloConError({
     nombre: nombre.trim() ? '' : 'El nombre es obligatorio.',
     apellidos: apellidos.trim() ? '' : 'Los apellidos son obligatorios.',
     correo: errorCorreo(correo),
     telefono: /^9\d{8}$/.test(telefono.trim()) ? '' : 'Ingresa un celular de 9 dígitos que empiece con 9.',
-    mascota: mascota.trim() ? '' : 'Indica el nombre de tu mascota.',
-    especie: especie ? '' : 'Selecciona la especie.',
+    mascotaId: mascotaId ? '' : 'Selecciona una de tus mascotas.',
+    motivo: !motivo.trim()
+      ? 'Indica el motivo de la cita.'
+      : motivo.trim().length > 200
+        ? 'El motivo no puede superar los 200 caracteres.'
+        : '',
     fecha: !fecha
       ? 'Selecciona una fecha.'
       : fecha < minima
@@ -157,7 +161,7 @@ export function validarServicio(datos, codigosUsados = []) {
       : datos.nombre.trim().length > 100
         ? 'El nombre no puede superar los 100 caracteres.'
         : '',
-    categoria: datos.categoria ? '' : 'Selecciona una categoría.',
+    categoriaId: datos.categoriaId ? '' : 'Selecciona una categoría.',
     especie: datos.especie.trim() ? '' : 'Indica la especie (ej. Perro / Gato).',
     duracion: datos.duracion.trim() ? '' : 'Indica la duración (ej. 30 min).',
     precio: esEnteroNoNegativo(datos.precio) && numero(datos.precio) > 0 ? '' : 'El precio debe ser un número entero mayor a 0.',
@@ -193,5 +197,50 @@ export function validarCategoria({ nombre, descripcion }, nombresUsados = []) {
         ? 'Ya existe una categoría con ese nombre.'
         : '',
     descripcion: descripcion.trim().length > 200 ? 'La descripción no puede superar los 200 caracteres.' : '',
+  })
+}
+
+// Peso opcional en kg: si viene, debe ser un número mayor a 0 y menor a 1000.
+function errorPeso(peso) {
+  if (peso === '' || peso === undefined || peso === null) return ''
+  return Number(peso) > 0 && Number(peso) < 1000 ? '' : 'El peso debe ser un número mayor a 0 (en kg).'
+}
+
+// Mascota (ficha del paciente). "conDueno" lo usa el personal, que debe elegir el dueño.
+export function validarMascota(datos, { conDueno = false, hoy = new Date() } = {}) {
+  return soloConError({
+    usuarioId: conDueno && !datos.usuarioId ? 'Selecciona el dueño de la mascota.' : '',
+    nombre: !datos.nombre.trim()
+      ? 'El nombre es obligatorio.'
+      : datos.nombre.trim().length > 50
+        ? 'El nombre no puede superar los 50 caracteres.'
+        : '',
+    especie: ESPECIES.includes(datos.especie) ? '' : 'Selecciona la especie.',
+    sexo: ['Macho', 'Hembra'].includes(datos.sexo) ? '' : 'Selecciona el sexo.',
+    raza: datos.raza.trim().length > 50 ? 'La raza no puede superar los 50 caracteres.' : '',
+    fechaNacimiento: datos.fechaNacimiento && datos.fechaNacimiento > aTextoFecha(hoy) ? 'La fecha de nacimiento no puede ser futura.' : '',
+    peso: errorPeso(datos.peso),
+  })
+}
+
+// Atención clínica registrada por el personal, con una vacuna opcional.
+export function validarAtencion(datos, hoy = new Date()) {
+  const fecha = datos.fecha || aTextoFecha(hoy)
+  const conVacuna = Boolean(datos.vacunaNombre.trim() || datos.vacunaVencimiento)
+  return soloConError({
+    fecha: fecha > aTextoFecha(hoy) ? 'La fecha de la atención no puede ser futura.' : '',
+    motivo: datos.motivo.trim() ? '' : 'El motivo es obligatorio.',
+    diagnostico: !datos.diagnostico.trim()
+      ? 'El diagnóstico es obligatorio.'
+      : datos.diagnostico.trim().length > 500
+        ? 'El diagnóstico no puede superar los 500 caracteres.'
+        : '',
+    peso: errorPeso(datos.peso),
+    proximoControl: datos.proximoControl && datos.proximoControl <= fecha ? 'El próximo control debe ser posterior a la atención.' : '',
+    vacunaNombre: conVacuna && !datos.vacunaNombre.trim() ? 'Indica el nombre de la vacuna.' : '',
+    vacunaVencimiento:
+      conVacuna && (!datos.vacunaVencimiento || datos.vacunaVencimiento <= fecha)
+        ? 'El vencimiento debe ser posterior a la atención.'
+        : '',
   })
 }

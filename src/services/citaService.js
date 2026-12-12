@@ -2,8 +2,15 @@
 // El backend decide qué citas ve cada usuario: el dueño solo las suyas, el personal todas.
 import { pedir } from './api'
 
-export function listarCitas() {
-  return pedir('/citas')
+// Filtros opcionales del personal: { usuarioId, fecha, estado } (historial de un usuario o agenda del día).
+export function listarCitas(filtros = {}) {
+  const consulta = new URLSearchParams(Object.entries(filtros).filter(([, valor]) => valor)).toString()
+  return pedir(consulta ? `/citas?${consulta}` : '/citas')
+}
+
+// Horarios del día y si están disponibles (los que ya tienen una cita confirmada no lo están).
+export function obtenerDisponibilidad(fecha) {
+  return pedir(`/citas/disponibilidad?fecha=${fecha}`)
 }
 
 export function obtenerCita(id) {

@@ -36,6 +36,8 @@ function ResultadoSolicitud() {
                     <dd>
                       {state.cita.mascota} ({state.cita.especie})
                     </dd>
+                    <dt>Motivo</dt>
+                    <dd>{state.cita.motivo}</dd>
                     <dt>Fecha y hora</dt>
                     <dd>
                       {formatearFecha(state.cita.fecha)} a las {state.cita.hora}
@@ -50,7 +52,10 @@ function ResultadoSolicitud() {
                     Te avisaremos cuando la recepcionista confirme la hora. Puedes revisar el estado en "Mis citas".
                   </p>
                   <div className="d-flex gap-2 flex-wrap">
-                    <Link to="/mis-citas" className="btn btn-vsm">
+                    <Link to={`/mis-citas/${state.cita.id}`} className="btn btn-vsm">
+                      Ver comprobante
+                    </Link>
+                    <Link to="/mis-citas" className="btn btn-outline-vsm">
                       Ver mis citas
                     </Link>
                     <Link to="/" className="btn btn-outline-vsm">
