@@ -1,5 +1,5 @@
 // SolicitudContext: la solicitud en curso (servicios elegidos antes de agendar).
-// La guarda solicitudService en localStorage; aquí se comparte con el Navbar,
+// La guarda solicitudService en sessionStorage; aquí se comparte con el Navbar,
 // el catálogo, el detalle y la página "Mi solicitud".
 import { createContext, useContext, useState } from 'react'
 import * as solicitudService from '../services/solicitudService'

@@ -7,7 +7,7 @@ import FormularioCategoria from '../../components/organisms/FormularioCategoria'
 import { useServicios } from '../../context/ServiciosContext'
 
 function AdminCategorias() {
-  const { categorias, servicios, crearCategoria, actualizarCategoria, eliminarCategoria } = useServicios()
+  const { categorias, crearCategoria, actualizarCategoria, eliminarCategoria } = useServicios()
   // null = sin formulario, 'nueva' = crear, objeto = editar esa categoría
   const [editando, setEditando] = useState(null)
   const [aviso, setAviso] = useState({ tipo: '', texto: '' })
@@ -18,7 +18,7 @@ function AdminCategorias() {
 
   async function guardar(datos) {
     try {
-      if (editando === 'nueva') crearCategoria(datos)
+      if (editando === 'nueva') await crearCategoria(datos)
       else await actualizarCategoria(editando.id, datos)
       setAviso({ tipo: 'success', texto: `Categoría "${datos.nombre}" guardada.` })
       setEditando(null)
@@ -27,9 +27,10 @@ function AdminCategorias() {
     }
   }
 
-  function eliminar(categoria) {
+  // Si la categoría tiene servicios, la API responde 409 y se muestra el mensaje.
+  async function eliminar(categoria) {
     try {
-      eliminarCategoria(categoria.id)
+      await eliminarCategoria(categoria.id)
       setAviso({ tipo: 'success', texto: `Se eliminó "${categoria.nombre}".` })
     } catch (error) {
       setAviso({ tipo: 'danger', texto: error.message })
@@ -64,7 +65,7 @@ function AdminCategorias() {
                     <tr key={c.id}>
                       <td className="fw-semibold">{c.nombre}</td>
                       <td className="text-muted small">{c.descripcion}</td>
-                      <td className="text-center">{servicios.filter((s) => s.categoria === c.nombre).length}</td>
+                      <td className="text-center">{c.totalServicios}</td>
                       <td className="text-end text-nowrap">
                         <Boton size="sm" variante="outline-vsm" texto="Editar" className="me-1" onClick={() => setEditando(c)} />
                         <Boton size="sm" variante="outline-danger" texto="Eliminar" onClick={() => eliminar(c)} />

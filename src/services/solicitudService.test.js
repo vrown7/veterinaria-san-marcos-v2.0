@@ -4,7 +4,7 @@ const consulta = { id: 1, codigo: 'SV001', nombre: 'Consulta general' }
 const urgencia = { id: 2, codigo: 'SV002', nombre: 'Consulta urgencia' }
 
 describe('services/solicitudService (solicitud en curso)', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => sessionStorage.clear())
 
   test('empieza vacía', () => {
     expect(obtenerItems()).toEqual([])

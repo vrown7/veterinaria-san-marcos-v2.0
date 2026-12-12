@@ -1,5 +1,5 @@
 // ServiciosContext: el puente entre los services (los datos) y las pantallas (React).
-// Guarda en el estado de React el catálogo que entrega la API y las categorías,
+// Guarda en el estado de React el catálogo y las categorías que entrega la API,
 // para que el catálogo público y el panel de administración vean siempre lo mismo.
 import { createContext, useContext, useEffect, useState } from 'react'
 import * as servicioService from '../services/servicioService'
@@ -9,23 +9,28 @@ const ServiciosContext = createContext(null)
 
 export function ServiciosProvider(props) {
   const [servicios, setServicios] = useState([])
+  const [categorias, setCategorias] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
-  // Las categorías siguen en el navegador: su CRUD queda fuera de esta etapa.
-  const [categorias, setCategorias] = useState(() => categoriaService.listarCategorias())
 
-  // Al abrir la página se pide el catálogo a la API.
+  // Al abrir la página se piden a la API el catálogo y las categorías.
   useEffect(() => {
-    servicioService
-      .listarServicios()
-      .then(setServicios)
+    Promise.all([servicioService.listarServicios(), categoriaService.listarCategorias()])
+      .then(([listaServicios, listaCategorias]) => {
+        setServicios(listaServicios)
+        setCategorias(listaCategorias)
+      })
       .catch((e) => setError(e.message))
       .finally(() => setCargando(false))
   }, [])
 
   async function recargar() {
-    setServicios(await servicioService.listarServicios())
-    setCategorias(categoriaService.listarCategorias())
+    const [listaServicios, listaCategorias] = await Promise.all([
+      servicioService.listarServicios(),
+      categoriaService.listarCategorias(),
+    ])
+    setServicios(listaServicios)
+    setCategorias(listaCategorias)
   }
 
   // ---- Servicios (cada función lanza el error de la API para que la pantalla lo muestre) ----
@@ -46,31 +51,21 @@ export function ServiciosProvider(props) {
     await recargar()
   }
 
-  // ---- Categorías ----
-  function crearCategoria(datos) {
-    categoriaService.crearCategoria(datos)
-    setCategorias(categoriaService.listarCategorias())
-  }
-
-  // Si cambia el nombre, los servicios de esa categoría se actualizan en la API con el nombre nuevo.
-  async function actualizarCategoria(id, cambios) {
-    const anterior = categoriaService.obtenerCategoria(id)
-    categoriaService.actualizarCategoria(id, cambios)
-    if (anterior && cambios.nombre && cambios.nombre !== anterior.nombre) {
-      const afectados = servicios.filter((s) => s.categoria === anterior.nombre)
-      await Promise.all(afectados.map((s) => servicioService.actualizarServicio(s.id, { categoria: cambios.nombre })))
-    }
+  // ---- Categorías (el backend responde 409 si el nombre se repite o si tiene servicios) ----
+  async function crearCategoria(datos) {
+    await categoriaService.crearCategoria(datos)
     await recargar()
   }
 
-  // Una categoría con servicios no se puede eliminar (quedarían servicios sin categoría).
-  function eliminarCategoria(id) {
-    const categoria = categoriaService.obtenerCategoria(id)
-    if (servicios.some((s) => s.categoria === categoria?.nombre)) {
-      throw new Error('No se puede eliminar: la categoría tiene servicios asociados.')
-    }
-    categoriaService.eliminarCategoria(id)
-    setCategorias(categoriaService.listarCategorias())
+  // Los servicios guardan el id de la categoría: si cambia el nombre, el catálogo lo muestra al recargar.
+  async function actualizarCategoria(id, cambios) {
+    await categoriaService.actualizarCategoria(id, cambios)
+    await recargar()
+  }
+
+  async function eliminarCategoria(id) {
+    await categoriaService.eliminarCategoria(id)
+    await recargar()
   }
 
   return (

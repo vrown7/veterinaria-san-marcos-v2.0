@@ -21,7 +21,7 @@ const IMAGENES = [
 const vacio = {
   codigo: '',
   nombre: '',
-  categoria: '',
+  categoriaId: '',
   especie: '',
   duracion: '',
   precio: '',
@@ -51,6 +51,7 @@ function FormularioServicio(props) {
       ...valores,
       codigo: valores.codigo.trim().toUpperCase(),
       nombre: valores.nombre.trim(),
+      categoriaId: Number(valores.categoriaId),
       precio: Number(valores.precio),
       descuento: Number(valores.descuento),
       stock: Number(valores.stock),
@@ -83,8 +84,8 @@ function FormularioServicio(props) {
             id="servicio-categoria"
             etiqueta="Categoría"
             textoInicial="Selecciona una categoría"
-            opciones={props.categorias.map((c) => c.nombre)}
-            {...campo('categoria')}
+            opciones={props.categorias.map((c) => ({ valor: String(c.id), texto: c.nombre }))}
+            {...campo('categoriaId')}
           />
         </Col>
         <Col xs={12} md={4}>

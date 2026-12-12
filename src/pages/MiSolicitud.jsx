@@ -1,4 +1,4 @@
-// Página: solicitud en curso (el "carrito" de la plantilla). Se guarda en localStorage.
+// Página: solicitud en curso (el "carrito" de la plantilla). Se guarda en sessionStorage hasta confirmar.
 import { Card, Col, Container, Row } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router-dom'
 import PlantillaPublica from '../components/templates/PlantillaPublica'

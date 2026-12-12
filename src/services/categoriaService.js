@@ -1,33 +1,20 @@
-// categoriaService: CRUD de las categorías del catálogo (panel de administración).
-import categoriasIniciales from '../data/categorias.json'
-import { guardarLista, leerLista, siguienteId } from './almacenamiento'
-
-const CLAVE = 'vsm_categorias'
-
-const leer = () => leerLista(CLAVE, categoriasIniciales)
-const guardar = (lista) => guardarLista(CLAVE, lista)
+// categoriaService: CRUD de las categorías del catálogo, consultando la API del backend.
+// Leer es público; crear, editar y eliminar exigen el token de un Administrador.
+import { pedir } from './api'
 
 export function listarCategorias() {
-  return leer()
-}
-
-export function obtenerCategoria(id) {
-  return leer().find((c) => c.id === id) ?? null
+  return pedir('/categorias')
 }
 
 export function crearCategoria(datos) {
-  const lista = leer()
-  const nueva = { ...datos, id: siguienteId(lista) }
-  guardar([...lista, nueva])
-  return nueva
+  return pedir('/categorias', { metodo: 'POST', cuerpo: datos })
 }
 
 export function actualizarCategoria(id, cambios) {
-  const lista = leer().map((c) => (c.id === id ? { ...c, ...cambios } : c))
-  guardar(lista)
-  return lista.find((c) => c.id === id) ?? null
+  return pedir(`/categorias/${id}`, { metodo: 'PUT', cuerpo: cambios })
 }
 
+// El backend responde 409 si la categoría todavía tiene servicios.
 export function eliminarCategoria(id) {
-  guardar(leer().filter((c) => c.id !== id))
+  return pedir(`/categorias/${id}`, { metodo: 'DELETE' })
 }

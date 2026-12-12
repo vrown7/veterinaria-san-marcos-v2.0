@@ -1,11 +1,10 @@
-// solicitudService: la "solicitud en curso" (el carrito de la plantilla). Guarda en
-// localStorage los servicios que el dueño va eligiendo antes de confirmar la cita.
-import { guardarLista, leerLista } from './almacenamiento'
-
+// solicitudService: la "solicitud en curso" (el carrito de la plantilla). Son los servicios
+// que el dueño va eligiendo antes de confirmar. Se guarda en sessionStorage solo mientras
+// navega; la cita real se guarda en la base de datos al confirmar (POST /citas).
 const CLAVE = 'vsm_solicitud'
 
-const leer = () => leerLista(CLAVE, [])
-const guardar = (lista) => guardarLista(CLAVE, lista)
+const leer = () => JSON.parse(sessionStorage.getItem(CLAVE) ?? '[]')
+const guardar = (lista) => sessionStorage.setItem(CLAVE, JSON.stringify(lista))
 
 export function obtenerItems() {
   return leer()
