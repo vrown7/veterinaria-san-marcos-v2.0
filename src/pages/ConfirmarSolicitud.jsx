@@ -1,12 +1,14 @@
-// Página: confirmación de la solicitud (checkout). Pide los datos del dueño, la mascota
-// y la fecha/hora. Al confirmar envía la cita a la API (POST /citas) y muestra el resultado.
+// Página: confirmación de la solicitud (checkout). Pide los datos del dueño, cuál de sus
+// mascotas, el motivo y la fecha/hora. Al confirmar envía la cita a la API (POST /citas) y muestra el resultado.
 // Exige sesión: la cita queda a nombre del usuario que inició sesión.
-import { useRef, useState } from 'react'
-import { Card, Col, Container, Row } from 'react-bootstrap'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Card, Col, Container, Row } from 'react-bootstrap'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import PlantillaPublica from '../components/templates/PlantillaPublica'
 import DetalleSolicitud from '../components/organisms/DetalleSolicitud'
 import FormularioSolicitudCita from '../components/organisms/FormularioSolicitudCita'
+import Cargando from '../components/atoms/Cargando'
+import { listarMascotas } from '../services/mascotaService'
 import { useAuth } from '../context/AuthContext'
 import { useCitas } from '../context/CitasContext'
 import { useServicios } from '../context/ServiciosContext'
@@ -22,6 +24,14 @@ function ConfirmarSolicitud() {
   // Marca que la solicitud ya se envió: al vaciarla no hay que redirigir a "Mi solicitud",
   // sino dejar que se abra la página de resultado.
   const enviada = useRef(false)
+  // Mascotas del dueño (null mientras cargan): la cita se pide para una de ellas.
+  const [mascotas, setMascotas] = useState(null)
+
+  useEffect(() => {
+    listarMascotas()
+      .then(setMascotas)
+      .catch(() => setMascotas([]))
+  }, [])
 
   if (items.length === 0 && !enviada.current) {
     return <Navigate to="/solicitud" replace />
@@ -60,7 +70,18 @@ function ConfirmarSolicitud() {
           <Col xs={12} lg={7}>
             <Card className="tarjeta-formulario">
               <Card.Body className="p-4">
-                <FormularioSolicitudCita usuario={usuario} onConfirmar={confirmar} deshabilitado={enviando} />
+                {mascotas === null ? (
+                  <Cargando texto="Cargando tus mascotas..." />
+                ) : mascotas.length === 0 ? (
+                  <Alert variant="warning" className="mb-0">
+                    Para pedir una cita primero registra a tu mascota.{' '}
+                    <Link to="/mis-mascotas" className="alert-link">
+                      Registrar mascota
+                    </Link>
+                  </Alert>
+                ) : (
+                  <FormularioSolicitudCita usuario={usuario} mascotas={mascotas} onConfirmar={confirmar} deshabilitado={enviando} />
+                )}
               </Card.Body>
             </Card>
           </Col>

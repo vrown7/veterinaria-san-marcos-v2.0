@@ -8,6 +8,7 @@ import { useCitas } from '../../context/CitasContext'
 import { useServicios } from '../../context/ServiciosContext'
 import { useAuth } from '../../context/AuthContext'
 import { listarUsuarios } from '../../services/usuarioService'
+import { avisosVacunas } from '../../services/mascotaService'
 import { useEffect, useState } from 'react'
 
 function AdminInicio() {
@@ -20,6 +21,13 @@ function AdminInicio() {
   const esAdmin = usuario.rol === 'Administrador'
   // Solo el Administrador puede listar usuarios en la API.
   const [totalUsuarios, setTotalUsuarios] = useState('—')
+  const [vacunasPorVencer, setVacunasPorVencer] = useState('—')
+
+  useEffect(() => {
+    avisosVacunas()
+      .then((lista) => setVacunasPorVencer(lista.length))
+      .catch(() => setVacunasPorVencer('—'))
+  }, [])
 
   useEffect(() => {
     if (!esAdmin) return
@@ -35,7 +43,13 @@ function AdminInicio() {
           <TarjetaResumen titulo="Solicitudes pendientes" valor={pendientes.length} detalle={`${citas.length} en total`} enlace="/admin/citas" variante={pendientes.length ? 'alerta' : ''} />
         </Col>
         <Col xs={6} xl={3}>
-          <TarjetaResumen titulo="Servicios" valor={servicios.length} detalle="en el catálogo" enlace="/admin/servicios" />
+          <TarjetaResumen
+            titulo="Vacunas por vencer"
+            valor={vacunasPorVencer}
+            detalle={`próximos 30 días · ${servicios.length} servicios`}
+            enlace="/admin/pacientes"
+            variante={vacunasPorVencer > 0 ? 'alerta' : ''}
+          />
         </Col>
         <Col xs={6} xl={3}>
           <TarjetaResumen titulo="Servicios críticos" valor={criticos.length} detalle="con pocos cupos" enlace="/admin/criticos" variante={criticos.length ? 'peligro' : ''} />

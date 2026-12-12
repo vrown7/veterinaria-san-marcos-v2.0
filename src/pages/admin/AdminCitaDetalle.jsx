@@ -79,7 +79,7 @@ function AdminCitaDetalle() {
     ejecutar(() => proponerHorario(cita.id, propuesta.fecha, propuesta.hora), 'Se envió la propuesta de horario al dueño.')
   }
 
-  const editable = cita.estado !== 'Cancelada'
+  const editable = cita.estado !== 'Cancelada' && cita.estado !== 'Atendida'
 
   return (
     <PlantillaAdmin
@@ -118,7 +118,14 @@ function AdminCitaDetalle() {
                 <dt>Mascota</dt>
                 <dd>
                   {cita.mascota} ({cita.especie})
+                  {cita.mascotaId && (
+                    <Link to={`/admin/pacientes/${cita.mascotaId}`} className="small ms-2">
+                      Ver ficha
+                    </Link>
+                  )}
                 </dd>
+                <dt>Motivo</dt>
+                <dd>{cita.motivo || '—'}</dd>
                 <dt>Fecha y hora</dt>
                 <dd>
                   {formatearFecha(cita.fecha)} a las {cita.hora}
@@ -146,8 +153,13 @@ function AdminCitaDetalle() {
           <Card className="tarjeta-formulario">
             <Card.Body>
               <h2 className="fs-5">Acciones</h2>
+              {cita.estado === 'Confirmada' && cita.mascotaId && (
+                <Link to={`/admin/pacientes/${cita.mascotaId}?cita=${cita.id}`} className="btn btn-vsm mb-3">
+                  Registrar atención en la ficha
+                </Link>
+              )}
               {!editable ? (
-                <p className="text-muted mb-0">La solicitud está cancelada.</p>
+                <p className="text-muted mb-0">La solicitud está {cita.estado.toLowerCase()}.</p>
               ) : (
                 <>
                   <div className="d-flex gap-2 flex-wrap mb-4">

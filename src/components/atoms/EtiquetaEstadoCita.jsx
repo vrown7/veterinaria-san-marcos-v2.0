@@ -6,6 +6,7 @@ const COLORES = {
   Confirmada: 'success',
   Reprogramada: 'info',
   Cancelada: 'secondary',
+  Atendida: 'primary',
 }
 
 function EtiquetaEstadoCita(props) {

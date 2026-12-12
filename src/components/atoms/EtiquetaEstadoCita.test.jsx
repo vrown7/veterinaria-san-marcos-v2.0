@@ -7,6 +7,7 @@ describe('átomo EtiquetaEstadoCita', () => {
     ['Confirmada', 'bg-success'],
     ['Reprogramada', 'bg-info'],
     ['Cancelada', 'bg-secondary'],
+    ['Atendida', 'bg-primary'],
   ])('la cita "%s" se muestra con la clase %s', (estado, clase) => {
     render(<EtiquetaEstadoCita estado={estado} />)
     expect(screen.getByText(estado)).toHaveClass(clase)
