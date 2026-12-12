@@ -1,23 +1,32 @@
-// Página admin: mostrar un usuario y su historial de solicitudes de cita.
+// Página admin: un usuario con su historial de solicitudes de cita y sus mascotas.
+// El historial se pide a la API filtrado por el usuario (GET /citas?usuarioId=...).
 import { useEffect, useState } from 'react'
 import { Card, Spinner } from 'react-bootstrap'
 import { Link, useParams } from 'react-router-dom'
 import PlantillaAdmin from '../../components/templates/PlantillaAdmin'
 import TablaCitas from '../../components/organisms/TablaCitas'
 import Precio from '../../components/atoms/Precio'
-import { useCitas } from '../../context/CitasContext'
 import { obtenerUsuario } from '../../services/usuarioService'
+import { listarCitas } from '../../services/citaService'
+import { listarMascotas } from '../../services/mascotaService'
 
 function AdminUsuarioDetalle() {
   const { id } = useParams()
-  const { citas } = useCitas()
   const [usuario, setUsuario] = useState(null)
+  const [historial, setHistorial] = useState([])
+  const [mascotas, setMascotas] = useState([])
   const [error, setError] = useState('')
 
   useEffect(() => {
     obtenerUsuario(id)
       .then(setUsuario)
       .catch((e) => setError(e.estado === 404 ? 'Usuario no encontrado' : e.message))
+    listarCitas({ usuarioId: id })
+      .then(setHistorial)
+      .catch(() => setHistorial([]))
+    listarMascotas(id)
+      .then(setMascotas)
+      .catch(() => setMascotas([]))
   }, [id])
 
   if (error) {
@@ -37,7 +46,6 @@ function AdminUsuarioDetalle() {
     )
   }
 
-  const historial = citas.filter((c) => c.correo.toLowerCase() === usuario.correo.toLowerCase())
   const totalConfirmado = historial.filter((c) => c.estado === 'Confirmada').reduce((suma, c) => suma + c.total, 0)
 
   return (
@@ -71,6 +79,19 @@ function AdminUsuarioDetalle() {
             </dd>
             <dt>Región</dt>
             <dd>{usuario.region}</dd>
+            {mascotas.length > 0 && (
+              <>
+                <dt>Mascotas</dt>
+                <dd>
+                  {mascotas.map((m, i) => (
+                    <span key={m.id}>
+                      {i > 0 && ', '}
+                      <Link to={`/admin/pacientes/${m.id}`}>{m.nombre}</Link>
+                    </span>
+                  ))}
+                </dd>
+              </>
+            )}
           </dl>
         </Card.Body>
       </Card>

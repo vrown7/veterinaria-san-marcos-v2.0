@@ -9,15 +9,15 @@ import Cargando from '../../components/atoms/Cargando'
 import { useServicios } from '../../context/ServiciosContext'
 import { useAuth } from '../../context/AuthContext'
 
-function AdminServicios(props) {
-  const soloCriticos = props.soloCriticos || false
+// Los servicios con pocos cupos se ven en "Ítems críticos" (AdminCriticos), calculados por el backend.
+function AdminServicios() {
   const { servicios, cargando, eliminar } = useServicios()
   const { usuario } = useAuth()
   const esAdmin = usuario.rol === 'Administrador'
   const [porEliminar, setPorEliminar] = useState(null)
   const [mensaje, setMensaje] = useState({ tipo: '', texto: '' })
 
-  const visibles = soloCriticos ? servicios.filter((s) => s.stock <= s.stockCritico) : servicios
+  const visibles = servicios
 
   async function confirmarEliminacion() {
     const servicio = porEliminar
@@ -33,19 +33,15 @@ function AdminServicios(props) {
 
   return (
     <PlantillaAdmin
-      titulo={soloCriticos ? 'Servicios críticos' : 'Servicios'}
+      titulo="Servicios"
       acciones={
-        esAdmin &&
-        !soloCriticos && (
+        esAdmin && (
           <Link to="/admin/servicios/nuevo" className="btn btn-vsm">
             + Nuevo servicio
           </Link>
         )
       }
     >
-      {soloCriticos && (
-        <p className="seccion__intro">Servicios con los cupos semanales en el mínimo crítico o por debajo.</p>
-      )}
       {mensaje.texto && (
         <Alert variant={mensaje.tipo} dismissible onClose={() => setMensaje({ tipo: '', texto: '' })} role="alert">
           {mensaje.texto}

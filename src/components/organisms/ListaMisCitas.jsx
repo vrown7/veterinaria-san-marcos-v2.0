@@ -1,5 +1,6 @@
 // Organismo: las citas del dueño de mascota, con su estado y las acciones que puede hacer.
 import { Alert, Card, Col, Row } from 'react-bootstrap'
+import { Link } from 'react-router-dom'
 import Boton from '../atoms/Boton'
 import EtiquetaEstadoCita from '../atoms/EtiquetaEstadoCita'
 import Precio from '../atoms/Precio'
@@ -22,6 +23,7 @@ function ListaMisCitas(props) {
                   <h2 className="fs-5 mb-0">
                     {cita.mascota} <span className="text-muted fs-6">({cita.especie})</span>
                   </h2>
+                  {cita.motivo && <p className="small mb-0">{cita.motivo}</p>}
                 </div>
                 <EtiquetaEstadoCita estado={cita.estado} />
               </div>
@@ -39,6 +41,9 @@ function ListaMisCitas(props) {
                 </Alert>
               )}
               <div className="d-flex gap-2 flex-wrap">
+                <Link to={`/mis-citas/${cita.id}`} className="btn btn-sm btn-outline-vsm">
+                  Ver comprobante
+                </Link>
                 {cita.estado === 'Reprogramada' && (
                   <Boton size="sm" texto="Aceptar nuevo horario" onClick={() => props.onAceptarPropuesta(cita.id)} />
                 )}

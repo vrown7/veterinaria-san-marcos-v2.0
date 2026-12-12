@@ -445,3 +445,29 @@ h3,
 .comprobante {
   border-top: 5px solid var(--verde-clinica);
 }
+
+/* Mapa de la clínica (página Contacto) */
+.mapa-clinica {
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--bs-border-color);
+  background: #e9eef0;
+}
+
+.mapa-clinica iframe {
+  border: 0;
+}
+
+/* Comprobante: al imprimir solo se ve el comprobante, sin menú ni botones */
+@media print {
+  .barra-navegacion,
+  footer,
+  .no-imprimir {
+    display: none !important;
+  }
+
+  .comprobante {
+    border: 0;
+    box-shadow: none;
+  }
+}

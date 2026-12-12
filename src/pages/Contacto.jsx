@@ -1,7 +1,8 @@
-// Página: contacto con la clínica.
+// Página: contacto con la clínica, con el mapa interactivo y las indicaciones para llegar.
 import { Card, Col, Container, Row } from 'react-bootstrap'
 import PlantillaPublica from '../components/templates/PlantillaPublica'
 import FormularioContacto from '../components/organisms/FormularioContacto'
+import MapaClinica from '../components/organisms/MapaClinica'
 
 function Contacto() {
   return (
@@ -24,6 +25,10 @@ function Contacto() {
             <p>contacto@veterinariasanmarcos.cl</p>
           </Col>
         </Row>
+        <h2 className="seccion__titulo fs-3 mt-5" id="ubicacion">
+          Dónde estamos
+        </h2>
+        <MapaClinica />
       </Container>
     </PlantillaPublica>
   )

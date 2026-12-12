@@ -1,5 +1,5 @@
 // Componente raíz: comparte los datos (providers) y asocia cada URL con su página.
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { CitasProvider } from './context/CitasContext'
 import { ServiciosProvider } from './context/ServiciosContext'
@@ -21,6 +21,10 @@ import MiSolicitud from './pages/MiSolicitud'
 import ConfirmarSolicitud from './pages/ConfirmarSolicitud'
 import ResultadoSolicitud from './pages/ResultadoSolicitud'
 import MisCitas from './pages/MisCitas'
+import MiCita from './pages/MiCita'
+import MisMascotas from './pages/MisMascotas'
+import MiMascota from './pages/MiMascota'
+import Perfil from './pages/Perfil'
 import Salir from './pages/Salir'
 import NoEncontrada from './pages/NoEncontrada'
 // Panel de administración
@@ -35,7 +39,9 @@ import AdminUsuarios from './pages/admin/AdminUsuarios'
 import AdminUsuarioDetalle from './pages/admin/AdminUsuarioDetalle'
 import AdminUsuarioFormulario from './pages/admin/AdminUsuarioFormulario'
 import AdminReportes from './pages/admin/AdminReportes'
-import AdminPerfil from './pages/admin/AdminPerfil'
+import AdminPacientes from './pages/admin/AdminPacientes'
+import AdminPaciente from './pages/admin/AdminPaciente'
+import AdminCriticos from './pages/admin/AdminCriticos'
 
 const PERSONAL = ['Administrador', 'Recepcionista']
 const SOLO_ADMIN = ['Administrador']
@@ -64,8 +70,12 @@ function App() {
                 <Route path="/registro" element={<Registro />} />
                 <Route path="/solicitud" element={<MiSolicitud />} />
                 <Route path="/solicitud/confirmar" element={protegida(<ConfirmarSolicitud />)} />
-                <Route path="/solicitud/resultado" element={<ResultadoSolicitud />} />
+                <Route path="/solicitud/resultado" element={protegida(<ResultadoSolicitud />)} />
                 <Route path="/mis-citas" element={protegida(<MisCitas />)} />
+                <Route path="/mis-citas/:id" element={protegida(<MiCita />)} />
+                <Route path="/mis-mascotas" element={protegida(<MisMascotas />)} />
+                <Route path="/mis-mascotas/:id" element={protegida(<MiMascota />)} />
+                <Route path="/perfil" element={protegida(<Perfil />)} />
                 <Route path="/salir" element={<Salir />} />
 
                 <Route path="/admin" element={protegida(<AdminInicio />, PERSONAL)} />
@@ -75,14 +85,16 @@ function App() {
                 <Route path="/admin/servicios/nuevo" element={protegida(<AdminServicioFormulario />, SOLO_ADMIN)} />
                 <Route path="/admin/servicios/:id" element={protegida(<AdminServicioDetalle />, PERSONAL)} />
                 <Route path="/admin/servicios/:id/editar" element={protegida(<AdminServicioFormulario />, SOLO_ADMIN)} />
-                <Route path="/admin/criticos" element={protegida(<AdminServicios soloCriticos />, PERSONAL)} />
+                <Route path="/admin/criticos" element={protegida(<AdminCriticos />, PERSONAL)} />
+                <Route path="/admin/pacientes" element={protegida(<AdminPacientes />, PERSONAL)} />
+                <Route path="/admin/pacientes/:id" element={protegida(<AdminPaciente />, PERSONAL)} />
                 <Route path="/admin/categorias" element={protegida(<AdminCategorias />, SOLO_ADMIN)} />
                 <Route path="/admin/usuarios" element={protegida(<AdminUsuarios />, SOLO_ADMIN)} />
                 <Route path="/admin/usuarios/nuevo" element={protegida(<AdminUsuarioFormulario />, SOLO_ADMIN)} />
                 <Route path="/admin/usuarios/:id" element={protegida(<AdminUsuarioDetalle />, SOLO_ADMIN)} />
                 <Route path="/admin/usuarios/:id/editar" element={protegida(<AdminUsuarioFormulario />, SOLO_ADMIN)} />
-                <Route path="/admin/reportes" element={protegida(<AdminReportes />, SOLO_ADMIN)} />
-                <Route path="/admin/perfil" element={protegida(<AdminPerfil />, PERSONAL)} />
+                <Route path="/admin/reportes" element={protegida(<AdminReportes />, PERSONAL)} />
+                <Route path="/admin/perfil" element={<Navigate to="/perfil" replace />} />
 
                 <Route path="*" element={<NoEncontrada />} />
               </Routes>

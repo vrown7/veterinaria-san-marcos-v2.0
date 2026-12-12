@@ -1,4 +1,6 @@
 // Organismo: formulario de usuario del panel de administración (nuevo y editar).
+// Con "perfil" lo usa cualquier usuario para editar sus propios datos: no muestra el rol
+// ni el RUN, porque eso solo lo cambia el Administrador.
 import { Col, Form, Row } from 'react-bootstrap'
 import Boton from '../atoms/Boton'
 import CampoFormulario from '../molecules/CampoFormulario'
@@ -30,7 +32,13 @@ function FormularioUsuario(props) {
 
   function manejarEnvio(evento) {
     evento.preventDefault()
-    if (validarTodo()) props.onGuardar({ ...valores, run: valores.run.trim().toUpperCase() })
+    if (!validarTodo()) return
+    const datos = { ...valores, run: valores.run.trim().toUpperCase() }
+    if (props.perfil) {
+      delete datos.rol
+      delete datos.run
+    }
+    props.onGuardar(datos)
   }
 
   const campo = (nombre) => ({
@@ -44,9 +52,11 @@ function FormularioUsuario(props) {
   return (
     <Form noValidate onSubmit={manejarEnvio}>
       <Row>
-        <Col xs={12} md={4}>
-          <CampoFormulario id="usuario-run" etiqueta="RUN" placeholder="123456785" ayuda="Sin puntos ni guion." {...campo('run')} />
-        </Col>
+        {!props.perfil && (
+          <Col xs={12} md={4}>
+            <CampoFormulario id="usuario-run" etiqueta="RUN" placeholder="123456785" ayuda="Sin puntos ni guion." {...campo('run')} />
+          </Col>
+        )}
         <Col xs={12} md={4}>
           <CampoFormulario id="usuario-nombre" etiqueta="Nombre" {...campo('nombre')} />
         </Col>
@@ -66,9 +76,11 @@ function FormularioUsuario(props) {
             {...campo('clave')}
           />
         </Col>
-        <Col xs={12} md={4}>
-          <CampoSelector id="usuario-rol" etiqueta="Rol" textoInicial="Selecciona el rol" opciones={ROLES} {...campo('rol')} />
-        </Col>
+        {!props.perfil && (
+          <Col xs={12} md={4}>
+            <CampoSelector id="usuario-rol" etiqueta="Rol" textoInicial="Selecciona el rol" opciones={ROLES} {...campo('rol')} />
+          </Col>
+        )}
         <Col xs={12} md={4}>
           <CampoSelector
             id="usuario-region"

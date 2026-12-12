@@ -49,6 +49,12 @@ function Navbar() {
                 <NavDropdown.Item as={Link} to="/mis-citas">
                   Mis citas
                 </NavDropdown.Item>
+                <NavDropdown.Item as={Link} to="/mis-mascotas">
+                  Mis mascotas
+                </NavDropdown.Item>
+                <NavDropdown.Item as={Link} to="/perfil">
+                  Mi perfil
+                </NavDropdown.Item>
                 {esPersonal && (
                   <NavDropdown.Item as={Link} to="/admin">
                     Panel de administración
