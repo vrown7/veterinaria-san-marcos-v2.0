@@ -7,7 +7,7 @@ ficha clínica y vacunas, y panel de administración. Frontend en **React** que 
 - **Equipo N°7 · Sección 003D:** Nicolás Ortega Trujillo, Martín Vásquez Hurtado, Justin Galleguillos Cerda
 - **Backend (API REST, Node.js + Express + PostgreSQL):** https://github.com/vrown7/veterinaria-san-marcos-backend
 - **Documentación del proyecto (Drive):** https://drive.google.com/drive/folders/1f7Mo_L7dXTzDSuxGKJQnbMqt2qrMnbI8?usp=sharing
-- **Video de presentación EFT:** _enlace directo al MP4 (se agrega al subir el video a la carpeta "Presentación EFT")_
+- **Video de presentación EFT:** https://drive.google.com/file/d/12-42QGeRow1r1xpbfVsVgwvYTDiYVR0V/view?usp=sharing
 - **Versión 1 (HTML, CSS y JS):** https://github.com/vrown7/veterinaria-san-marcos
 
 La carpeta de Drive contiene el ERS, el manual de usuario, el documento de cobertura del testing, los diagramas
