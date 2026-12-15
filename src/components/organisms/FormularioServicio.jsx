@@ -16,6 +16,10 @@ const IMAGENES = [
   '/img/radiografia.jpg',
   '/img/corte-unas.jpg',
   '/img/microchip.jpg',
+  '/img/ave-conejo.jpg',
+  '/img/examen-sangre.jpg',
+  '/img/limpieza-dental.jpg',
+  '/img/hospitalizacion.jpg',
 ]
 
 const vacio = {
